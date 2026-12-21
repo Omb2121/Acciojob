@@ -14,11 +14,11 @@ export class DemoSimulator {
   }
 
   start({ matchId = 'demo', intervalMs = 2800, tickFn = null } = {}) {
+    if (this.running) return this.getStatus();
+
     this.matchId = matchId;
     // Guarantee at least one ball every 3 seconds
     this.intervalMs = Math.min(3000, Math.max(500, intervalMs));
-    if (this.running) return this.getStatus();
-
     this.running = true;
     this.lastError = null;
     const execute = tickFn || (() => recordSimulatedBall(this.matchId, { autoRollover: true }));

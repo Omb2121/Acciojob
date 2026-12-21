@@ -313,8 +313,8 @@ export function applyDelivery(matchInput, delivery, seq) {
   if (extraType === 'noball') inn.extras.noBalls += extraRuns;
   if (extraType === 'bye') inn.extras.byes += extraRuns;
   if (extraType === 'legbye') inn.extras.legByes += extraRuns;
-  if (batRuns === 4 && delivery.eventType === 'four') inn.fours += 1;
-  if (batRuns === 6 && delivery.eventType === 'six') inn.sixes += 1;
+  if (batRuns === 4 && (delivery.eventType === 'four' || delivery.eventType === 'noball')) inn.fours += 1;
+  if (batRuns === 6 && (delivery.eventType === 'six' || delivery.eventType === 'noball')) inn.sixes += 1;
 
   // Update legal balls, overs, run rate
   if (isLegal) {
@@ -345,8 +345,8 @@ export function applyDelivery(matchInput, delivery, seq) {
   if (extraType !== 'wide') {
     strikerStat.balls += 1;
     strikerStat.runs += batRuns;
-    if (delivery.eventType === 'four') strikerStat.fours += 1;
-    if (delivery.eventType === 'six') strikerStat.sixes += 1;
+    if (batRuns === 4 && (delivery.eventType === 'four' || delivery.eventType === 'noball')) strikerStat.fours += 1;
+    if (batRuns === 6 && (delivery.eventType === 'six' || delivery.eventType === 'noball')) strikerStat.sixes += 1;
   }
 
   // Bowler accounting: byes & leg-byes not charged to bowler
@@ -391,8 +391,14 @@ export function applyDelivery(matchInput, delivery, seq) {
       });
     }
   } else {
-    // Rotate strike on odd runs scored off bat / bye / legbye
-    const runningRuns = extraType === 'wide' ? 0 : extraType === 'noball' ? batRuns : totalRuns;
+    // Rotate strike on odd runs physically run by the batters
+    // (wide: exclude the 1 penalty run; noball: count bat runs only)
+    const runningRuns =
+      extraType === 'wide'
+        ? Math.max(0, extraRuns - 1)
+        : extraType === 'noball'
+        ? batRuns
+        : totalRuns;
     if (runningRuns % 2 === 1) {
       const tmp = inn.striker;
       inn.striker = inn.nonStriker;
