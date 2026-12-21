@@ -49,14 +49,22 @@ function simulateSingleInnings({
     const isDeath = overProgress >= 0.75;
     const wicketDamp = wickets >= 7 ? 0.75 : 1;
 
-    // Probability table shaped by phase and scenario controls (respects extras & legal balls)
-    const pDot = Math.max(0.08, 0.31 / Math.max(0.6, aggressiveness));
-    const pFour = Math.min(0.32, 0.13 * aggressiveness * boundaryBoost * wicketDamp);
-    const pSix = Math.min(0.24, (isDeath ? 0.11 : 0.055) * aggressiveness * boundaryBoost * wicketDamp);
-    const pWicket = Math.min(0.22, (isDeath ? 0.075 : 0.042) * wicketRisk * (0.85 + aggressiveness * 0.25));
-    const pExtra = 0.035;
-    const pTwo = 0.095;
-    const remaining = Math.max(0.05, 1 - (pDot + pFour + pSix + pWicket + pExtra + pTwo));
+    // Raw phase-aware weights normalized strictly to sum to 1.0 (never overflows even at max sliders)
+    const wDot = Math.max(0.05, 0.31 / Math.max(0.6, aggressiveness));
+    const wFour = Math.max(0.01, 0.13 * aggressiveness * boundaryBoost * wicketDamp);
+    const wSix = Math.max(0.01, (isDeath ? 0.11 : 0.055) * aggressiveness * boundaryBoost * wicketDamp);
+    const wWicket = Math.max(0.01, (isDeath ? 0.075 : 0.042) * wicketRisk * (0.85 + aggressiveness * 0.25));
+    const wExtra = 0.035;
+    const wTwo = 0.095;
+    const wSingle = Math.max(0.08, 1 - (wDot + wWicket + wExtra + wSix + wFour + wTwo));
+    const totalW = wDot + wWicket + wExtra + wSix + wFour + wTwo + wSingle;
+
+    const pDot = wDot / totalW;
+    const pWicket = wWicket / totalW;
+    const pExtra = wExtra / totalW;
+    const pSix = wSix / totalW;
+    const pFour = wFour / totalW;
+    const pTwo = wTwo / totalW;
 
     const r = rng();
     if (r < pDot) {
@@ -77,7 +85,7 @@ function simulateSingleInnings({
       runs += 2;
       legalBalls += 1;
     } else {
-      runs += remaining > 0 ? 1 : 0;
+      runs += 1;
       legalBalls += 1;
     }
 

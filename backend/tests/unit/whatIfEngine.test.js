@@ -131,18 +131,75 @@ describe('Prompt 6: What-If Lab counterfactual engine', () => {
     expect(wsEventSpy).not.toHaveBeenCalled();
   });
 
-  it('keeps slider scenario mode working immutably', () => {
+  it('keeps slider scenario mode working immutably even at extreme max slider bounds', () => {
     const { match } = buildMatchAndBalls(['four', 'six']);
     const before = structuredClone(match);
     const res = runWhatIfSimulation(match, {
-      label: 'Aggressive Surge',
+      label: 'Extreme Max Surge',
       iterations: 1000,
-      aggressiveness: 1.5,
-      boundaryBoost: 1.4,
+      aggressiveness: 1.8,
+      wicketRisk: 2.0,
+      boundaryBoost: 2.0,
       seed: 42,
     });
     expect(match).toEqual(before);
     expect(res.mode).toBe('scenario');
     expect(res.hypotheticalSummary.median).toBeGreaterThan(res.baselineSummary.median);
+    expect(Number.isFinite(res.hypotheticalSummary.mean)).toBe(true);
+    expect(res.hypotheticalHistogram.reduce((s, b) => s + b.count, 0)).toBe(1000);
+  });
+
+  it('orders all 6 replacement scenarios monotonically (wicket <= dot <= single <= double <= four <= six)', () => {
+    const { match, balls } = buildMatchAndBalls(['four', 'single', 'dot', 'double', 'single', 'four']);
+    const outcomes = ['wicket', 'dot', 'single', 'double', 'four', 'six'];
+    const medians = {};
+
+    for (const evt of outcomes) {
+      const sim = runBallForkWhatIf(match, balls, {
+        targetSeq: 3,
+        replacementEvent: evt,
+        iterations: 1000,
+        seed: 4242,
+      });
+      medians[evt] = sim.hypotheticalSummary.median;
+      expect(sim.actualHistogram.reduce((s, b) => s + b.count, 0)).toBe(1000);
+      expect(sim.hypotheticalHistogram.reduce((s, b) => s + b.count, 0)).toBe(1000);
+    }
+
+    expect(medians.wicket).toBeLessThanOrEqual(medians.dot);
+    expect(medians.dot).toBeLessThanOrEqual(medians.single);
+    expect(medians.single).toBeLessThanOrEqual(medians.double);
+    expect(medians.double).toBeLessThanOrEqual(medians.four);
+    expect(medians.four).toBeLessThanOrEqual(medians.six);
+  });
+
+  it('enforces 10-wicket all-out cap and innings-2 target chase stop inside ball-fork simulations', () => {
+    // 9 wickets already fallen in innings 1 -> replacing next ball with 'wicket' ends innings immediately!
+    const allOutEvents = ['wicket', 'wicket', 'wicket', 'wicket', 'wicket', 'wicket', 'wicket', 'wicket', 'wicket', 'dot'];
+    const { match: m1, balls: b1 } = buildMatchAndBalls(allOutEvents, 20);
+    const forkAllOut = runBallForkWhatIf(m1, b1, {
+      targetSeq: 10,
+      replacementEvent: 'wicket',
+      iterations: 1000,
+      seed: 101,
+    });
+    expect(forkAllOut.forkedBall.hypotheticalScoreAfter.wickets).toBe(10);
+    expect(forkAllOut.hypotheticalSummary.min).toBe(0);
+    expect(forkAllOut.hypotheticalSummary.max).toBe(0);
+    expect(forkAllOut.hypotheticalSummary.allOutProbability).toBe(100);
+
+    // 1-over match, Innings 1 scores 6 (target 7). Innings 2 ball 1 is 'double' -> fork to 'six' (target reached next run or chase prob jumps!)
+    const chaseEvents = ['single', 'single', 'single', 'single', 'single', 'single', 'dot', 'single'];
+    const { match: m2, balls: b2 } = buildMatchAndBalls(chaseEvents, 1);
+    const forkChase = runBallForkWhatIf(m2, b2, {
+      targetSeq: 7,
+      replacementEvent: 'six',
+      iterations: 1000,
+      seed: 202,
+    });
+    expect(forkChase.actualSnapshot.target).toBe(7);
+    expect(forkChase.hypotheticalSummary.targetReachProbability).toBeGreaterThanOrEqual(
+      forkChase.baselineSummary.targetReachProbability
+    );
   });
 });
