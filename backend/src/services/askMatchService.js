@@ -16,7 +16,7 @@ const SUPPORTED_HINT_PATTERNS = [
   /\b(extra|extras|wide|wides|no.?ball|bye|leg.?bye|boundary|boundaries|four|fours|six|sixes|dot)\b/i,
   /\b(bat|batter|batsman|batsmen|strike|striker|non.?striker|top scorer|leading|highest|scorecard)\b/i,
   /\b(bowl|bowler|bowlers|economy|conceded|spell|fall of wicket|fow)\b/i,
-  /\b(last|recent|summary|status|happening|update|match|inning|innings|powerplay|phase|project|projected|seq|sequence|team|who is batting|who is bowling|partnership|win)\b/i,
+  /\b(last|recent|summary|status|happening|update|match|inning|innings|powerplay|phase|project|projected|seq|sequence|team|who is batting|who is bowling|partnership|win|stats?|statistics?|strike rate|sr|figures?)\b/i,
 ];
 
 function classifyQuestion(question) {
