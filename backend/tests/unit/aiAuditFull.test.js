@@ -120,10 +120,15 @@ describe('Full AI Audit: Non-blocking Commentary, Ask the Match, Prompt Injectio
     expect(qTop.body.supported).toBe(true);
     expect(qTop.body.facts.topBatters[0].runs).toBeGreaterThanOrEqual(4);
 
-    const qLastOver = await request(app).post('/api/matches/demo/ask').send({ question: 'How many runs in over 2?' });
+    const qLastOver = await request(app).post('/api/matches/demo/ask').send({ question: 'How many runs in the last over?' });
     expect(qLastOver.status).toBe(200);
-    expect(qLastOver.body.answer).toMatch(/over 2/i);
-    expect(qLastOver.body.answer).toMatch(/7 run/);
+    expect(qLastOver.body.answer).toMatch(/last over \(over 3\)/i);
+    expect(qLastOver.body.answer).toMatch(/4 run/);
+
+    const qWickets = await request(app).post('/api/matches/demo/ask').send({ question: 'How many total runs and wickets?' });
+    expect(qWickets.status).toBe(200);
+    expect(qWickets.body.facts.score).toBe('21/1');
+    expect(qWickets.body.answer).toContain('21/1');
 
     const qBatter = await request(app).post('/api/matches/demo/ask').send({ question: 'What are R. Sharma stats?' });
     expect(qBatter.status).toBe(200);

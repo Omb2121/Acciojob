@@ -294,6 +294,9 @@ function buildDeterministicFactAnswer(question, facts) {
 
   if (q.includes('last over') || q.includes('recent') || q.includes('last ball')) {
     const recentSummary = facts.recentBalls.map((b) => `${b.over}: ${b.event}(${b.runs})`).join(', ');
+    if (q.includes('last over') && facts.lastOver) {
+      return `In the last over (over ${facts.lastOver.over}), ${facts.battingTeam} scored ${facts.lastOver.runs} run(s) and lost ${facts.lastOver.wickets} wicket(s) across ${facts.lastOver.balls} legal ball(s). Score is ${facts.score} after ${facts.overs} overs (CRR ${facts.runRate}).`;
+    }
     return `Most recent deliveries: ${recentSummary}. Score is ${facts.score} after ${facts.overs} overs (CRR ${facts.runRate}).`;
   }
 
