@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
+  Check,
+  Copy,
+  Dices,
   FlaskConical,
   GitBranch,
   Loader2,
@@ -13,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useMatch } from '../context/MatchContext';
 import { apiRequest } from '../lib/api';
+import { BranchingTimeline } from '../components/BranchingTimeline';
 import { DistributionChart } from '../components/DistributionChart';
 import { ProjectionComparisonChart } from '../components/ProjectionComparisonChart';
 import { ErrorBanner } from '../components/StatusStates';
@@ -61,6 +65,8 @@ export function WhatIfLabPage() {
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<WhatIfResponse | null>(null);
+  const [copiedSeed, setCopiedSeed] = useState(false);
+  const [runCounter, setRunCounter] = useState(0);
 
   const currentRoundBalls = balls
     .filter((b) => !match || b.seasonRound === match.seasonRound)
@@ -96,6 +102,7 @@ export function WhatIfLabPage() {
         body: JSON.stringify(body),
       });
       setResult(data);
+      setRunCounter((c) => c + 1);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Simulation failed');
     } finally {
@@ -120,6 +127,7 @@ export function WhatIfLabPage() {
         }),
       });
       setResult(data);
+      setRunCounter((c) => c + 1);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Simulation failed');
     } finally {
@@ -280,9 +288,19 @@ export function WhatIfLabPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="whatif-seed" className="text-[11px] text-slate-400">
-                  Optional Reproducibility Seed (integer)
-                </label>
+                <div className="flex items-center justify-between">
+                  <label htmlFor="whatif-seed" className="text-[11px] text-slate-300 font-medium">
+                    Reproducibility Seed
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setSeedInput(String(Math.floor(Math.random() * 900000) + 100000))}
+                    className="inline-flex items-center gap-1 text-[10px] font-semibold text-cyan-300 hover:underline"
+                  >
+                    <Dices className="h-3 w-3" />
+                    Randomize
+                  </button>
+                </div>
                 <input
                   id="whatif-seed"
                   type="number"
@@ -370,53 +388,37 @@ export function WhatIfLabPage() {
 
           {result && !running && (
             <>
-              {/* Visual Branching Split-Screen Timeline */}
-              {result.forkedBall && (
-                <div className="broadcast-panel border-emerald-500/30 p-5 space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-cyan-300">
-                      <GitBranch className="h-3.5 w-3.5" />
-                      Counterfactual Branch Timeline ({result.forkedBall.replayedPriorBalls} prior balls replayed)
-                    </span>
-                    <span className="stat-mono text-[11px] text-slate-300">
-                      Pre-Ball: {result.forkedBall.scoreBefore.runs}/{result.forkedBall.scoreBefore.wickets} ({result.forkedBall.scoreBefore.overs} ov) · Seed #{result.reproducibility?.seed}
-                    </span>
-                  </div>
+              {/* Signature Branching Timeline & Reproducibility Actions */}
+              {result.forkedBall && <BranchingTimeline result={result} />}
 
-                  {/* Actual vs Alternative Split-Screen */}
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div className="rounded-2xl border border-cyan-400/35 bg-cyan-950/20 p-4 space-y-1.5">
-                      <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-cyan-300">
-                        <span>Actual Match Branch</span>
-                        <span className="stat-mono">1,000 Sims</span>
-                      </div>
-                      <div className="stat-mono text-lg font-bold text-white">
-                        {result.forkedBall.actualEventType.toUpperCase()} ({result.forkedBall.actualTotalRuns} runs)
-                      </div>
-                      <div className="text-xs text-slate-300">
-                        Post-ball: <strong className="stat-mono text-white">{result.forkedBall.actualScoreAfter.runs}/{result.forkedBall.actualScoreAfter.wickets}</strong> ({result.forkedBall.actualScoreAfter.overs} ov)
-                      </div>
-                      <div className="text-[11px] text-cyan-200 stat-mono">
-                        Median {result.baselineSummary.median} · Range {result.baselineSummary.p10}–{result.baselineSummary.p90}
-                      </div>
-                    </div>
-
-                    <div className="rounded-2xl border border-emerald-400/45 bg-emerald-950/25 p-4 space-y-1.5 shadow-glow-sm">
-                      <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-emerald-300">
-                        <span>Hypothetical Alternative</span>
-                        <span className="stat-mono">1,000 Sims</span>
-                      </div>
-                      <div className="stat-mono text-lg font-bold text-white">
-                        {result.forkedBall.hypotheticalEventType.toUpperCase()} ({result.forkedBall.hypotheticalTotalRuns} runs)
-                      </div>
-                      <div className="text-xs text-slate-300">
-                        Post-ball: <strong className="stat-mono text-emerald-200">{result.forkedBall.hypotheticalScoreAfter.runs}/{result.forkedBall.hypotheticalScoreAfter.wickets}</strong> ({result.forkedBall.hypotheticalScoreAfter.overs} ov)
-                      </div>
-                      <div className="text-[11px] text-emerald-200 stat-mono">
-                        Median {result.hypotheticalSummary.median} · Range {result.hypotheticalSummary.p10}–{result.hypotheticalSummary.p90}
-                      </div>
-                    </div>
-                  </div>
+              {result.reproducibility && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-stadium-950/60 px-4 py-2 text-[11px]">
+                  <span className="stat-mono text-slate-300">
+                    Reproducible CRN Run · Seed <strong className="text-cyan-300">#{result.reproducibility.seed}</strong> · {result.parameters.iterations}×2 trials · <span className="text-emerald-300">persisted: false</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const spec = JSON.stringify({
+                        matchId: result.matchId,
+                        targetSeq: result.parameters.targetSeq,
+                        replacementEvent: result.parameters.replacementEvent,
+                        iterations: result.parameters.iterations,
+                        seed: result.reproducibility?.seed,
+                      });
+                      try {
+                        await navigator.clipboard.writeText(spec);
+                        setCopiedSeed(true);
+                        window.setTimeout(() => setCopiedSeed(false), 2000);
+                      } catch {
+                        // ignore clipboard errors
+                      }
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 font-semibold text-slate-200 transition hover:border-emerald-400/40"
+                  >
+                    {copiedSeed ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
+                    {copiedSeed ? 'Copied Config' : 'Copy Config'}
+                  </button>
                 </div>
               )}
 
@@ -456,8 +458,30 @@ export function WhatIfLabPage() {
                 />
               </div>
 
-              {/* Dual-series interactive histogram */}
+              {/* Outcome Milestone Probabilities (from real 1,000-trial output) */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <CompareTile
+                  label="Score 150+ Chance"
+                  value={`${result.hypotheticalSummary.score150PlusProbability ?? 0}%`}
+                  sub={`Actual: ${result.baselineSummary.score150PlusProbability ?? 0}%`}
+                  accent="sky"
+                />
+                <CompareTile
+                  label="Score 180+ Chance"
+                  value={`${result.hypotheticalSummary.score180PlusProbability ?? 0}%`}
+                  sub={`Actual: ${result.baselineSummary.score180PlusProbability ?? 0}%`}
+                  accent="emerald"
+                />
+                <CompareTile
+                  label="Beat Actual Median"
+                  value={`${result.hypotheticalSummary.beatBaselineProbability ?? 0}%`}
+                  sub={`vs Actual ${result.baselineSummary.median}`}
+                />
+              </div>
+
+              {/* Animated Dual-series interactive histogram */}
               <DistributionChart
+                animKey={runCounter}
                 histogram={result.hypotheticalHistogram || result.histogram}
                 actualHistogram={result.actualHistogram}
                 baselineMedian={result.baselineSummary.median}

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { motion } from 'framer-motion';
 
 interface Bin {
   range: string;
@@ -13,17 +14,21 @@ export function DistributionChart({
   baselineMedian,
   hypotheticalMedian,
   target,
+  animKey,
 }: {
   histogram: Bin[];
   actualHistogram?: Bin[];
   baselineMedian: number;
   hypotheticalMedian: number;
   target: number | null;
+  animKey?: string | number;
 }) {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   if (!histogram.length) return null;
 
   const hasDual = Boolean(actualHistogram && actualHistogram.length === histogram.length);
+  const totalHypo = histogram.reduce((s, b) => s + b.count, 0) || 1;
+  const totalActual = hasDual && actualHistogram ? actualHistogram.reduce((s, b) => s + b.count, 0) || 1 : totalHypo;
   const maxCount = Math.max(
     ...histogram.map((b) => b.count),
     ...(hasDual && actualHistogram ? actualHistogram.map((b) => b.count) : [0]),
@@ -31,7 +36,7 @@ export function DistributionChart({
   );
 
   const w = 660;
-  const h = 245;
+  const h = 250;
   const pad = { top: 28, right: 16, bottom: 42, left: 42 };
   const innerW = w - pad.left - pad.right;
   const innerH = h - pad.top - pad.bottom;
@@ -39,23 +44,28 @@ export function DistributionChart({
   const activeBin = hoveredIdx !== null ? histogram[hoveredIdx] : null;
   const activeActual = hoveredIdx !== null && hasDual && actualHistogram ? actualHistogram[hoveredIdx] : null;
 
+  const minVal = histogram[0].start;
+  const maxVal = histogram[histogram.length - 1].end;
+  const span = Math.max(1, maxVal - minVal);
+  const xForScore = (score: number) => pad.left + Math.min(1, Math.max(0, (score - minVal) / span)) * innerW;
+
   return (
-    <div className="glass-panel p-5 space-y-2">
+    <div className="broadcast-panel p-5 space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="font-display text-sm font-semibold text-white">
-            Projected Final Totals — Actual vs Hypothetical (1,000 Sims Each)
+          <h3 className="font-display text-sm font-bold text-white">
+            Animated Monte Carlo Probability Distribution
           </h3>
           <span className="text-[11px] text-amber-300/90">
-            Hypothetical distribution — hover bars to inspect exact counts
+            Hypothetical comparison (1,000 trials per branch) — hover bars for exact probabilities
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-3 text-[11px]">
-          <span className="inline-flex items-center gap-1 text-slate-300">
-            <span className="h-2.5 w-2.5 rounded-sm bg-sky-400" />
-            Actual Median: <strong className="stat-mono text-sky-300">{baselineMedian}</strong>
+          <span className="inline-flex items-center gap-1.5 text-slate-300">
+            <span className="h-2.5 w-2.5 rounded-sm bg-cyan-400" />
+            Actual Median: <strong className="stat-mono text-cyan-300">{baselineMedian}</strong>
           </span>
-          <span className="inline-flex items-center gap-1 text-slate-300">
+          <span className="inline-flex items-center gap-1.5 text-slate-300">
             <span className="h-2.5 w-2.5 rounded-sm bg-emerald-400" />
             Hypothetical Median: <strong className="stat-mono text-emerald-300">{hypotheticalMedian}</strong>
           </span>
@@ -66,27 +76,28 @@ export function DistributionChart({
       </div>
 
       {/* Hover readout */}
-      <div className="min-h-[22px] text-[11px] text-slate-400">
+      <div className="min-h-[22px] text-[11px] text-slate-300 stat-mono">
         {activeBin ? (
-          <span className="stat-mono">
-            Range <strong className="text-white">{activeBin.range}</strong> runs:{' '}
+          <span>
+            <strong className="text-white">{activeBin.range} runs</strong> —{' '}
             {hasDual && activeActual && (
               <>
-                Actual <strong className="text-sky-300">{activeActual.count}</strong> sims •{' '}
+                Actual <strong className="text-cyan-300">{activeActual.count}</strong> ({((activeActual.count / totalActual) * 100).toFixed(1)}%) ·{' '}
               </>
             )}
-            Hypothetical <strong className="text-emerald-300">{activeBin.count}</strong> sims
+            Hypothetical <strong className="text-emerald-300">{activeBin.count}</strong> ({((activeBin.count / totalHypo) * 100).toFixed(1)}%)
           </span>
         ) : (
-          <span>Move pointer across bins to compare actual vs hypothetical frequencies.</span>
+          <span className="text-slate-400">Move pointer over any bin to inspect exact simulation counts and probabilities.</span>
         )}
       </div>
 
       <svg
+        key={animKey ?? `${baselineMedian}-${hypotheticalMedian}`}
         viewBox={`0 0 ${w} ${h}`}
         className="w-full h-auto"
         role="img"
-        aria-label="Dual-series Monte Carlo distribution histogram comparing actual and hypothetical branches"
+        aria-label="Animated dual-series Monte Carlo probability distribution comparing actual and hypothetical branches"
       >
         {[0, 0.5, 1].map((t) => {
           const y = pad.top + innerH * (1 - t);
@@ -110,6 +121,7 @@ export function DistributionChart({
             const barW = Math.max(3, usableW / 2 - 1);
             const aH = (aBin.count / maxCount) * innerH;
             const hH = (bin.count / maxCount) * innerH;
+            const baseY = pad.top + innerH;
 
             return (
               <g
@@ -126,21 +138,23 @@ export function DistributionChart({
                   fill={isHovered ? 'rgba(255,255,255,0.05)' : 'transparent'}
                   rx={4}
                 />
-                <rect
+                <motion.rect
                   x={xBase}
-                  y={pad.top + innerH - aH}
                   width={barW}
-                  height={aH}
                   rx={3}
-                  fill={isHovered ? '#7dd3fc' : 'rgba(56, 189, 248, 0.65)'}
+                  fill={isHovered ? '#67e8f9' : 'rgba(34, 211, 238, 0.65)'}
+                  initial={{ y: baseY, height: 0 }}
+                  animate={{ y: baseY - aH, height: aH }}
+                  transition={{ duration: 0.42, delay: idx * 0.025, ease: [0.16, 1, 0.3, 1] }}
                 />
-                <rect
+                <motion.rect
                   x={xBase + barW + 2}
-                  y={pad.top + innerH - hH}
                   width={barW}
-                  height={hH}
                   rx={3}
-                  fill={isHovered ? '#6ee7b7' : 'rgba(16, 185, 129, 0.85)'}
+                  fill={isHovered ? '#6ee7b7' : 'rgba(16, 185, 129, 0.88)'}
+                  initial={{ y: baseY, height: 0 }}
+                  animate={{ y: baseY - hH, height: hH }}
+                  transition={{ duration: 0.45, delay: idx * 0.025 + 0.05, ease: [0.16, 1, 0.3, 1] }}
                 />
                 <text
                   x={xBase + usableW / 2}
@@ -156,7 +170,7 @@ export function DistributionChart({
           }
 
           const barH = (bin.count / maxCount) * innerH;
-          const y = pad.top + innerH - barH;
+          const baseY = pad.top + innerH;
           const containsMedian = hypotheticalMedian >= bin.start && hypotheticalMedian <= bin.end;
           return (
             <g
@@ -165,26 +179,51 @@ export function DistributionChart({
               onMouseLeave={() => setHoveredIdx(null)}
               className="cursor-pointer"
             >
-              <rect
+              <motion.rect
                 x={xBase}
-                y={y}
                 width={usableW}
-                height={barH}
                 rx={4}
-                fill={containsMedian ? '#34d399' : isHovered ? '#6ee7b7' : 'rgba(16, 185, 129, 0.4)'}
+                fill={containsMedian ? '#34d399' : isHovered ? '#6ee7b7' : 'rgba(16, 185, 129, 0.42)'}
+                initial={{ y: baseY, height: 0 }}
+                animate={{ y: baseY - barH, height: barH }}
+                transition={{ duration: 0.42, delay: idx * 0.025 }}
               />
-              <text
-                x={xBase + usableW / 2}
-                y={h - 14}
-                textAnchor="middle"
-                fontSize="9"
-                fill="#64748b"
-              >
+              <text x={xBase + usableW / 2} y={h - 14} textAnchor="middle" fontSize="9" fill="#64748b">
                 {bin.start}
               </text>
             </g>
           );
         })}
+
+        {/* Median marker lines */}
+        <line
+          x1={xForScore(baselineMedian)}
+          y1={pad.top}
+          x2={xForScore(baselineMedian)}
+          y2={pad.top + innerH}
+          stroke="#22d3ee"
+          strokeWidth="1.8"
+          strokeDasharray="4 3"
+        />
+        <line
+          x1={xForScore(hypotheticalMedian)}
+          y1={pad.top}
+          x2={xForScore(hypotheticalMedian)}
+          y2={pad.top + innerH}
+          stroke="#34d399"
+          strokeWidth="1.8"
+          strokeDasharray="4 3"
+        />
+        {target !== null && target >= minVal && target <= maxVal && (
+          <line
+            x1={xForScore(target)}
+            y1={pad.top}
+            x2={xForScore(target)}
+            y2={pad.top + innerH}
+            stroke="#fbbf24"
+            strokeWidth="1.6"
+          />
+        )}
       </svg>
     </div>
   );
