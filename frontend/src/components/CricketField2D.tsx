@@ -203,17 +203,62 @@ export function CricketField2D({ match, balls }: { match: MatchSummary; balls: B
               >
                 {/* Boundary/Wicket shockwave pulse */}
                 {(shot.isBoundary || activeBall.eventType === 'wicket') && (
-                  <motion.circle
-                    cx={activeBall.eventType === 'wicket' ? 210 : shot.x2}
-                    cy={activeBall.eventType === 'wicket' ? 142 : shot.y2}
-                    r="6"
-                    fill="none"
-                    stroke={shot.color}
-                    strokeWidth="2.5"
-                    initial={{ r: 4, opacity: 0.95 }}
-                    animate={{ r: activeBall.eventType === 'six' ? 32 : 24, opacity: 0 }}
-                    transition={{ duration: 0.9, repeat: 1, ease: 'easeOut' }}
-                  />
+                  <>
+                    <motion.circle
+                      cx={activeBall.eventType === 'wicket' ? 210 : shot.x2}
+                      cy={activeBall.eventType === 'wicket' ? 142 : shot.y2}
+                      r="6"
+                      fill="none"
+                      stroke={shot.color}
+                      strokeWidth="2.5"
+                      initial={{ r: 4, opacity: 0.95 }}
+                      animate={{ r: activeBall.eventType === 'six' ? 38 : 26, opacity: 0 }}
+                      transition={{ duration: 0.85, ease: 'easeOut' }}
+                    />
+                    {activeBall.eventType === 'six' && (
+                      <motion.circle
+                        cx={shot.x2}
+                        cy={shot.y2}
+                        r="6"
+                        fill="none"
+                        stroke="#6ee7b7"
+                        strokeWidth="1.6"
+                        initial={{ r: 6, opacity: 0.75 }}
+                        animate={{ r: 50, opacity: 0 }}
+                        transition={{ duration: 1.05, delay: 0.14, ease: 'easeOut' }}
+                      />
+                    )}
+                  </>
+                )}
+
+                {/* Flying bails on wicket impact */}
+                {activeBall.eventType === 'wicket' && (
+                  <g>
+                    <motion.rect
+                      x="205"
+                      y="136"
+                      width="5"
+                      height="1.8"
+                      rx="0.8"
+                      fill="#fef08a"
+                      initial={{ x: 0, y: 0, rotate: 0, opacity: 1 }}
+                      animate={{ x: -16, y: -18, rotate: -140, opacity: 0 }}
+                      transition={{ duration: 0.68, delay: 0.16, ease: 'easeOut' }}
+                      style={{ transformOrigin: '207.5px 136.9px' }}
+                    />
+                    <motion.rect
+                      x="210"
+                      y="136"
+                      width="5"
+                      height="1.8"
+                      rx="0.8"
+                      fill="#fef08a"
+                      initial={{ x: 0, y: 0, rotate: 0, opacity: 1 }}
+                      animate={{ x: 18, y: -20, rotate: 145, opacity: 0 }}
+                      transition={{ duration: 0.72, delay: 0.16, ease: 'easeOut' }}
+                      style={{ transformOrigin: '212.5px 136.9px' }}
+                    />
+                  </g>
                 )}
 
                 {/* Bowling line */}
@@ -243,6 +288,19 @@ export function CricketField2D({ match, balls }: { match: MatchSummary; balls: B
                     initial={{ pathLength: 0, opacity: 0.3 }}
                     animate={{ pathLength: 1, opacity: 1 }}
                     transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+                  />
+                )}
+
+                {/* Travelling cricket ball along the real shot trajectory */}
+                {activeBall.eventType !== 'wicket' && (
+                  <motion.circle
+                    r="3.2"
+                    fill="#fef08a"
+                    stroke="#040812"
+                    strokeWidth="0.9"
+                    initial={{ cx: shot.x1, cy: shot.y1, opacity: 0.95 }}
+                    animate={{ cx: shot.x2, cy: shot.y2, opacity: 0 }}
+                    transition={{ duration: 0.46, ease: [0.16, 1, 0.3, 1] }}
                   />
                 )}
 

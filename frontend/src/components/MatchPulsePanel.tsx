@@ -1,5 +1,7 @@
+import { AnimatePresence, motion } from 'framer-motion';
 import { Activity, Flame, Gauge, Sparkles, TrendingDown, TrendingUp } from 'lucide-react';
 import type { BallRecord, MatchSummary } from '../types';
+import { AnimatedNumber } from './BroadcastMotion';
 
 export function MatchPulsePanel({ match, balls }: { match: MatchSummary; balls: BallRecord[] }) {
   const inn = match.activeInnings;
@@ -58,50 +60,71 @@ export function MatchPulsePanel({ match, balls }: { match: MatchSummary; balls: 
         <PulseMetric
           icon={Gauge}
           label="Last 6 Balls"
-          value={`${last6Runs}/${last6Wkts}`}
+          value={
+            <>
+              <AnimatedNumber value={last6Runs} />/<AnimatedNumber value={last6Wkts} />
+            </>
+          }
           sub={`RR ${recentRR.toFixed(2)}`}
           accent="emerald"
         />
         <PulseMetric
           icon={Flame}
           label="Boundary Share"
-          value={`${boundaryPct}%`}
+          value={
+            <>
+              <AnimatedNumber value={boundaryPct} />%
+            </>
+          }
           sub={`${boundaryRuns} of ${inn.runs} runs`}
           accent="cyan"
         />
         <PulseMetric
           icon={Activity}
           label="Dot Pressure"
-          value={`${dotPct}%`}
+          value={
+            <>
+              <AnimatedNumber value={dotPct} />%
+            </>
+          }
           sub={`${dotCount}/${legalSeen || 0} recent legal`}
           accent="amber"
         />
         <PulseMetric
           icon={Sparkles}
           label="Projected Total"
-          value={String(inn.projectedScore || 0)}
+          value={<AnimatedNumber value={inn.projectedScore || 0} />}
           sub={`At CRR ${inn.runRate.toFixed(2)}`}
           accent="slate"
         />
       </div>
 
       {/* Latest live AI commentary spotlight */}
-      {latestBall && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/25 bg-stadium-950/75 px-3.5 py-2.5 text-xs">
-          <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
-          <div className="min-w-0 space-y-0.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="stat-mono font-bold text-emerald-300">Ov {latestBall.overDisplay}</span>
-              <span className="text-[10px] uppercase tracking-wider text-slate-400">
-                {latestBall.commentarySource === 'gemini' ? 'Gemini AI' : latestBall.aiStatus === 'pending' ? 'Generating...' : 'Factual Fallback'}
-              </span>
+      <AnimatePresence mode="wait" initial={false}>
+        {latestBall && (
+          <motion.div
+            key={`${latestBall.seq}-${latestBall.commentary ? 'ready' : 'raw'}`}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+            className="flex items-start gap-2.5 rounded-xl border border-emerald-500/25 bg-stadium-950/75 px-3.5 py-2.5 text-xs"
+          >
+            <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+            <div className="min-w-0 space-y-0.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="stat-mono font-bold text-emerald-300">Ov {latestBall.overDisplay}</span>
+                <span className="text-[10px] uppercase tracking-wider text-slate-400">
+                  {latestBall.commentarySource === 'gemini' ? 'Gemini AI' : latestBall.aiStatus === 'pending' ? 'Generating...' : 'Factual Fallback'}
+                </span>
+              </div>
+              <p className="text-slate-200 leading-relaxed">
+                {latestBall.commentary || latestBall.summaryText}
+              </p>
             </div>
-            <p className="text-slate-200 leading-relaxed">
-              {latestBall.commentary || latestBall.summaryText}
-            </p>
-          </div>
-        </div>
-      )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }
@@ -115,7 +138,7 @@ function PulseMetric({
 }: {
   icon: React.ComponentType<{ className?: string }>;
   label: string;
-  value: string;
+  value: React.ReactNode;
   sub: string;
   accent: 'emerald' | 'cyan' | 'amber' | 'slate';
 }) {

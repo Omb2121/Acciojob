@@ -83,6 +83,43 @@
   100% { background-position: -200% 0; }
 }
 
+/* Expanding live broadcast radar ring */
+.live-radar-ring {
+  animation: liveRadarRing 1.9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes liveRadarRing {
+  0% { transform: scale(1); opacity: 0.75; }
+  75%, 100% { transform: scale(2.6); opacity: 0; }
+}
+
+/* Event-driven micro-shake for real wickets */
+.wicket-impact-shake {
+  animation: wicketShake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes wicketShake {
+  0%, 100% { transform: translateX(0); }
+  18% { transform: translateX(-5px); }
+  36% { transform: translateX(5px); }
+  54% { transform: translateX(-3px); }
+  72% { transform: translateX(3px); }
+  88% { transform: translateX(-1px); }
+}
+
+/* Active stadium glow ring on scoreboard frame during real 4/6/W */
+.boundary-ring-six {
+  box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.55), 0 0 42px -8px rgba(16, 185, 129, 0.45), 0 24px 48px -12px rgba(0, 0, 0, 0.65);
+}
+
+.boundary-ring-four {
+  box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.55), 0 0 40px -8px rgba(34, 211, 238, 0.4), 0 24px 48px -12px rgba(0, 0, 0, 0.65);
+}
+
+.wicket-ring {
+  box-shadow: 0 0 0 1px rgba(251, 113, 133, 0.6), 0 0 42px -8px rgba(244, 63, 94, 0.45), 0 24px 48px -12px rgba(0, 0, 0, 0.65);
+}
+
 /* Subtle dark scrollbars for feeds and pickers */
 *::-webkit-scrollbar {
   width: 6px;

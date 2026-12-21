@@ -1,6 +1,13 @@
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { Crosshair, Flame, Target, TrendingUp } from 'lucide-react';
 import type { BallRecord, MatchSummary } from '../types';
+import {
+  AnimatedNumber,
+  BoundaryBurstOverlay,
+  LiveBeacon,
+  useBallImpactBurst,
+  WicketImpactOverlay,
+} from './BroadcastMotion';
 
 function chipStyle(eventType: BallRecord['eventType']) {
   switch (eventType) {
@@ -31,15 +38,20 @@ function chipLabel(b: BallRecord) {
 }
 
 export function ScoreboardHero({ match, balls }: { match: MatchSummary; balls: BallRecord[] }) {
+  const prefersReduced = useReducedMotion();
   const inn = match.activeInnings;
-  if (!inn) return null;
-
-  const recentBalls = balls
-    .filter((b) => b.innings === inn.number && (b.seasonRound ?? match.seasonRound) === match.seasonRound)
-    .slice(0, 12)
-    .reverse();
+  const recentBalls = inn
+    ? balls
+        .filter((b) => b.innings === inn.number && (b.seasonRound ?? match.seasonRound) === match.seasonRound)
+        .slice(0, 12)
+        .reverse()
+    : [];
 
   const latestBall = recentBalls[recentBalls.length - 1] || null;
+  const liveBurst = useBallImpactBurst(latestBall);
+
+  if (!inn) return null;
+
   const flashBanner =
     latestBall && (latestBall.eventType === 'four' || latestBall.eventType === 'six' || latestBall.eventType === 'wicket')
       ? latestBall.eventType
@@ -47,25 +59,53 @@ export function ScoreboardHero({ match, balls }: { match: MatchSummary; balls: B
 
   const otherInn = match.innings.find((i) => i.number !== inn.number);
 
+  const frameEventClass =
+    liveBurst?.eventType === 'six'
+      ? 'boundary-ring-six border-emerald-400/55'
+      : liveBurst?.eventType === 'four'
+      ? 'boundary-ring-four border-cyan-400/55'
+      : liveBurst?.eventType === 'wicket'
+      ? 'wicket-ring border-rose-400/60'
+      : 'border-emerald-500/25';
+
   return (
-    <section
+    <motion.section
+      key={liveBurst?.eventType === 'wicket' && !prefersReduced ? `wk-${liveBurst.seq}` : 'scoreboard-frame'}
       aria-label="Live scoreboard"
-      className="relative overflow-hidden rounded-3xl border border-emerald-500/25 bg-gradient-to-br from-[#071326] via-stadium-900/95 to-emerald-950/45 p-5 sm:p-7 shadow-2xl stadium-grid"
+      className={`relative overflow-hidden rounded-3xl border bg-gradient-to-br from-[#071326] via-stadium-900/95 to-emerald-950/45 p-5 sm:p-7 shadow-2xl stadium-grid transition-shadow duration-500 ${frameEventClass} ${
+        liveBurst?.eventType === 'wicket' && !prefersReduced ? 'wicket-impact-shake' : ''
+      }`}
     >
       {/* Top broadcast emerald-cyan floodlight edge */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-emerald-400/90 to-cyan-400/70" />
+      <div
+        className={`pointer-events-none absolute inset-x-0 top-0 h-[2px] transition-colors duration-500 ${
+          flashBanner === 'wicket'
+            ? 'bg-gradient-to-r from-transparent via-rose-400/95 to-amber-400/70'
+            : flashBanner === 'four'
+            ? 'bg-gradient-to-r from-transparent via-cyan-400/95 to-emerald-400/70'
+            : 'bg-gradient-to-r from-transparent via-emerald-400/90 to-cyan-400/70'
+        }`}
+      />
       <div className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-emerald-500/12 blur-3xl" />
       <div className="pointer-events-none absolute -left-20 -bottom-24 h-56 w-56 rounded-full bg-cyan-500/10 blur-3xl" />
+
+      {/* Event-driven boundary celebration or wicket impact SVG overlays */}
+      {liveBurst && (liveBurst.eventType === 'four' || liveBurst.eventType === 'six') && (
+        <BoundaryBurstOverlay key={`burst-${liveBurst.seq}`} eventType={liveBurst.eventType} seq={liveBurst.seq} />
+      )}
+      {liveBurst && liveBurst.eventType === 'wicket' && (
+        <WicketImpactOverlay key={`wk-${liveBurst.seq}`} seq={liveBurst.seq} />
+      )}
 
       {/* Live event flash badge for Four / Six / Wicket */}
       <AnimatePresence mode="wait">
         {flashBanner && latestBall && (
           <motion.div
             key={latestBall.seq}
-            initial={{ opacity: 0, x: 24, scale: 0.92 }}
+            initial={{ opacity: 0, x: 24, scale: 0.88 }}
             animate={{ opacity: 1, x: 0, scale: 1 }}
-            exit={{ opacity: 0, x: 16 }}
-            transition={{ type: 'spring', stiffness: 320, damping: 22 }}
+            exit={{ opacity: 0, x: 16, scale: 0.94 }}
+            transition={{ type: 'spring', stiffness: 360, damping: 20 }}
             className={`absolute right-4 top-4 z-10 hidden sm:inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider shadow-lg ${
               flashBanner === 'six'
                 ? 'border-emerald-400/70 bg-emerald-500/25 text-emerald-200 shadow-glow-sm'
@@ -74,6 +114,10 @@ export function ScoreboardHero({ match, balls }: { match: MatchSummary; balls: B
                 : 'border-rose-400/70 bg-rose-500/25 text-rose-200'
             }`}
           >
+            <LiveBeacon
+              size="xs"
+              tone={flashBanner === 'six' ? 'emerald' : flashBanner === 'four' ? 'sky' : 'rose'}
+            />
             {flashBanner === 'six' ? 'MAXIMUM • 6' : flashBanner === 'four' ? 'BOUNDARY • 4' : 'WICKET • OUT'}
           </motion.div>
         )}
@@ -89,7 +133,7 @@ export function ScoreboardHero({ match, balls }: { match: MatchSummary; balls: B
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-0.5 font-semibold text-emerald-300">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse-live" />
+              <LiveBeacon size="xs" tone="emerald" />
               INNINGS {inn.number} • {match.format}
             </span>
             <span className="text-slate-400">{match.venue}</span>
@@ -104,14 +148,30 @@ export function ScoreboardHero({ match, balls }: { match: MatchSummary; balls: B
             </h1>
             <motion.span
               key={`${inn.runs}-${inn.wickets}`}
-              initial={{ scale: 1.07, color: '#6ee7b7' }}
-              animate={{ scale: 1, color: '#ffffff' }}
-              transition={{ duration: 0.32, ease: 'easeOut' }}
-              className="stat-mono text-5xl font-bold tracking-tight text-white sm:text-6xl"
+              initial={prefersReduced ? false : { scale: 1.07, y: -2 }}
+              animate={{ scale: 1, y: 0 }}
+              transition={{ type: 'spring', stiffness: 360, damping: 24 }}
+              className="stat-mono text-5xl font-bold tracking-tight text-white sm:text-6xl inline-flex items-baseline"
             >
-              {inn.runs}
-              <span className="text-emerald-400">/</span>
-              {inn.wickets}
+              <AnimatedNumber
+                value={inn.runs}
+                className={
+                  liveBurst?.eventType === 'six'
+                    ? 'text-emerald-200 transition-colors duration-500'
+                    : liveBurst?.eventType === 'four'
+                    ? 'text-cyan-200 transition-colors duration-500'
+                    : 'text-white transition-colors duration-500'
+                }
+              />
+              <span className={liveBurst?.eventType === 'wicket' ? 'text-rose-400' : 'text-emerald-400'}>/</span>
+              <AnimatedNumber
+                value={inn.wickets}
+                className={
+                  liveBurst?.eventType === 'wicket'
+                    ? 'text-rose-300 transition-colors duration-500'
+                    : 'text-white transition-colors duration-500'
+                }
+              />
             </motion.span>
             <span className="stat-mono text-lg font-semibold text-slate-300 sm:text-xl">
               ({inn.overs} / {match.maxOvers}.0 ov)
@@ -141,29 +201,42 @@ export function ScoreboardHero({ match, balls }: { match: MatchSummary; balls: B
 
         {/* Right key rates */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 lg:min-w-[380px]">
-          <MetricTile icon={TrendingUp} label="CRR" value={inn.runRate.toFixed(2)} accent="emerald" />
+          <MetricTile
+            icon={TrendingUp}
+            label="CRR"
+            value={<AnimatedNumber value={inn.runRate} decimals={2} />}
+            accent="emerald"
+          />
           <MetricTile
             icon={Crosshair}
             label={inn.target !== null ? 'RRR' : 'Projected'}
             value={
-              inn.target !== null
-                ? inn.requiredRunRate !== null
-                  ? inn.requiredRunRate.toFixed(2)
-                  : '—'
-                : String(inn.projectedScore)
+              inn.target !== null ? (
+                inn.requiredRunRate !== null ? (
+                  <AnimatedNumber value={inn.requiredRunRate} decimals={2} />
+                ) : (
+                  '—'
+                )
+              ) : (
+                <AnimatedNumber value={inn.projectedScore} />
+              )
             }
             accent="sky"
           />
           <MetricTile
             icon={Flame}
             label="4s / 6s"
-            value={`${inn.fours} / ${inn.sixes}`}
+            value={
+              <>
+                <AnimatedNumber value={inn.fours} /> / <AnimatedNumber value={inn.sixes} />
+              </>
+            }
             accent="amber"
           />
           <MetricTile
             icon={Target}
             label="Extras"
-            value={String(inn.extras.total)}
+            value={<AnimatedNumber value={inn.extras.total} />}
             sub={`wd ${inn.extras.wides} · nb ${inn.extras.noBalls}`}
           />
         </div>
@@ -195,34 +268,57 @@ export function ScoreboardHero({ match, balls }: { match: MatchSummary; balls: B
               className="flex items-center gap-1"
               aria-label={`Over progress: ${inn.ballsInCurrentOver} of 6 legal balls`}
             >
-              {[0, 1, 2, 3, 4, 5].map((slot) => (
-                <span
-                  key={slot}
-                  className={`h-1.5 w-3.5 rounded-full transition-colors ${
-                    slot < inn.ballsInCurrentOver ? 'bg-emerald-400' : 'bg-white/15'
-                  }`}
-                />
-              ))}
+              {[0, 1, 2, 3, 4, 5].map((slot) => {
+                const filled = slot < inn.ballsInCurrentOver;
+                return (
+                  <motion.span
+                    key={slot}
+                    animate={
+                      filled
+                        ? { scale: [1, 1.18, 1], backgroundColor: '#34d399' }
+                        : { scale: 1, backgroundColor: 'rgba(255,255,255,0.15)' }
+                    }
+                    transition={{ duration: 0.28 }}
+                    className="h-1.5 w-3.5 rounded-full"
+                  />
+                );
+              })}
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             {recentBalls.length === 0 ? (
               <span className="text-xs text-slate-500">Waiting for next delivery...</span>
             ) : (
-              recentBalls.map((b) => (
-                <span
-                  key={b.seq}
-                  title={`Seq #${b.seq} • ${b.overDisplay}: ${b.summaryText}`}
-                  className={`stat-mono inline-flex h-8 min-w-[2rem] items-center justify-center rounded-lg border px-1.5 text-xs font-bold ${chipStyle(b.eventType)}`}
-                >
-                  {chipLabel(b)}
-                </span>
-              ))
+              <AnimatePresence initial={false}>
+                {recentBalls.map((b, idx) => {
+                  const isNewest = idx === recentBalls.length - 1;
+                  return (
+                    <motion.span
+                      key={b.seq}
+                      layout="position"
+                      initial={prefersReduced ? false : { opacity: 0, scale: 0.55, y: -6 }}
+                      animate={{
+                        opacity: 1,
+                        scale: 1,
+                        y: 0,
+                      }}
+                      exit={{ opacity: 0, scale: 0.6 }}
+                      transition={{ type: 'spring', stiffness: 420, damping: 24 }}
+                      title={`Seq #${b.seq} • ${b.overDisplay}: ${b.summaryText}`}
+                      className={`stat-mono inline-flex h-8 min-w-[2rem] items-center justify-center rounded-lg border px-1.5 text-xs font-bold ${chipStyle(b.eventType)} ${
+                        isNewest ? 'ring-1 ring-white/30' : ''
+                      }`}
+                    >
+                      {chipLabel(b)}
+                    </motion.span>
+                  );
+                })}
+              </AnimatePresence>
             )}
           </div>
         </div>
       </div>
-    </section>
+    </motion.section>
   );
 }
 
@@ -235,7 +331,7 @@ function MetricTile({
 }: {
   icon: React.ComponentType<{ className?: string }>;
   label: string;
-  value: string;
+  value: React.ReactNode;
   sub?: string;
   accent?: 'emerald' | 'sky' | 'amber' | 'slate';
 }) {
@@ -246,13 +342,13 @@ function MetricTile({
     slate: 'text-white',
   };
   return (
-    <div className="rounded-2xl border border-white/10 bg-stadium-950/60 px-3.5 py-3">
+    <div className="rounded-2xl border border-white/10 bg-stadium-950/60 px-3.5 py-3 transition hover:border-white/20">
       <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
         <Icon className="h-3 w-3" />
         {label}
       </div>
       <div className={`stat-mono mt-1 text-xl font-bold ${colorMap[accent]}`}>{value}</div>
-      {sub && <div className="mt-0.5 text-[10px] text-slate-500">{sub}</div>}
+      {sub && <div className="mt-0.5 text-[10px] text-slate-400">{sub}</div>}
     </div>
   );
 }

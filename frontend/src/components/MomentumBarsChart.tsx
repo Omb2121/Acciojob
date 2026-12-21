@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { motion } from 'framer-motion';
 
 export function MomentumBarsChart({
   overRuns,
@@ -52,11 +53,12 @@ export function MomentumBarsChart({
         })}
 
         {/* Average line */}
-        <line
+        <motion.line
           x1={pad.left}
-          y1={avgY}
           x2={w - pad.right}
-          y2={avgY}
+          initial={false}
+          animate={{ y1: avgY, y2: avgY }}
+          transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
           stroke="#22d3ee"
           strokeDasharray="4 4"
           strokeWidth="1.2"
@@ -69,6 +71,7 @@ export function MomentumBarsChart({
           const barH = Math.max(2, (r / maxRuns) * innerH);
           const y = pad.top + innerH - barH;
           const fill = r >= 11 ? '#34d399' : r >= 6 ? '#22d3ee' : '#475569';
+          const baseY = pad.top + innerH;
 
           return (
             <g
@@ -77,19 +80,31 @@ export function MomentumBarsChart({
               onMouseLeave={() => setHovered(null)}
               className="cursor-pointer"
             >
-              <rect
+              <motion.rect
                 x={x}
-                y={y}
                 width={barW}
-                height={barH}
                 rx={4}
                 fill={fill}
-                opacity={hovered === null || hovered === i ? 0.92 : 0.45}
+                initial={{ y: baseY, height: 0 }}
+                animate={{
+                  y,
+                  height: barH,
+                  opacity: hovered === null || hovered === i ? 0.94 : 0.42,
+                }}
+                transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
               />
-              <text x={x + barW / 2} y={Math.max(11, y - 4)} textAnchor="middle" fontSize="9" fill="#cbd5e1">
+              <motion.text
+                x={x + barW / 2}
+                initial={false}
+                animate={{ y: Math.max(11, y - 4) }}
+                transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
+                textAnchor="middle"
+                fontSize="9"
+                fill="#cbd5e1"
+              >
                 {r}
-              </text>
-              <text x={x + barW / 2} y={h - 10} textAnchor="middle" fontSize="9" fill="#64748b">
+              </motion.text>
+              <text x={x + barW / 2} y={h - 10} textAnchor="middle" fontSize="9" fill="#94a3b8">
                 {i + 1}
               </text>
             </g>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { motion } from 'framer-motion';
 
 interface Row {
   over: number;
@@ -37,8 +38,9 @@ export function ProjectionComparisonChart({
     rows.length === 1 ? pad.left + innerW / 2 : pad.left + (idx / (rows.length - 1)) * innerW;
   const yAt = (val: number) => pad.top + innerH - (val / maxY) * innerH;
 
-  const actualLine = rows.map((r, i) => `${xAt(i)},${yAt(r.actualP50)}`).join(' ');
-  const hypoLine = rows.map((r, i) => `${xAt(i)},${yAt(r.hypoP50)}`).join(' ');
+  const actualPath = rows.map((r, i) => `${i === 0 ? 'M' : 'L'} ${xAt(i)} ${yAt(r.actualP50)}`).join(' ');
+  const hypoPath = rows.map((r, i) => `${i === 0 ? 'M' : 'L'} ${xAt(i)} ${yAt(r.hypoP50)}`).join(' ');
+  const chartKey = `${rows.length}-${rows[rows.length - 1]?.hypoP50}-${rows[rows.length - 1]?.actualP50}`;
 
   const hypoBand = [
     ...rows.map((r, i) => `${xAt(i)},${yAt(r.hypoP90)}`),
@@ -48,7 +50,7 @@ export function ProjectionComparisonChart({
   const hovered = hoverOver !== null ? rows.find((r) => r.over === hoverOver) : null;
 
   return (
-    <div className="glass-panel p-5 space-y-2">
+    <div className="broadcast-panel p-5 space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-display text-sm font-semibold text-white">
           Over-by-Over Trajectory (Median + Hypothetical P10–P90 Band)
@@ -76,13 +78,13 @@ export function ProjectionComparisonChart({
         )}
       </div>
 
-      <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-auto" role="img" aria-label="Over-by-over actual vs hypothetical projection chart">
+      <svg key={chartKey} viewBox={`0 0 ${w} ${h}`} className="w-full h-auto" role="img" aria-label="Over-by-over actual vs hypothetical projection chart">
         {[0, 0.25, 0.5, 0.75, 1].map((t) => {
           const y = pad.top + innerH * (1 - t);
           return (
             <g key={t}>
               <line x1={pad.left} y1={y} x2={w - pad.right} y2={y} stroke="rgba(255,255,255,0.06)" />
-              <text x={pad.left - 8} y={y + 4} textAnchor="end" fontSize="10" fill="#64748b">
+              <text x={pad.left - 8} y={y + 4} textAnchor="end" fontSize="10" fill="#94a3b8">
                 {Math.round(maxY * t)}
               </text>
             </g>
@@ -101,9 +103,33 @@ export function ProjectionComparisonChart({
           />
         )}
 
-        <polygon points={hypoBand} fill="rgba(16, 185, 129, 0.14)" />
-        <polyline fill="none" stroke="#38bdf8" strokeWidth="2.2" strokeDasharray="5 3" points={actualLine} />
-        <polyline fill="none" stroke="#34d399" strokeWidth="2.5" points={hypoLine} />
+        <motion.polygon
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.45 }}
+          points={hypoBand}
+          fill="rgba(16, 185, 129, 0.14)"
+        />
+        <motion.path
+          d={actualPath}
+          fill="none"
+          stroke="#38bdf8"
+          strokeWidth="2.2"
+          strokeDasharray="5 3"
+          initial={{ pathLength: 0 }}
+          animate={{ pathLength: 1 }}
+          transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+        />
+        <motion.path
+          d={hypoPath}
+          fill="none"
+          stroke="#34d399"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          initial={{ pathLength: 0 }}
+          animate={{ pathLength: 1 }}
+          transition={{ duration: 0.7, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
+        />
 
         {rows.map((r, i) => (
           <g

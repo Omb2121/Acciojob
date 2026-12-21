@@ -1,3 +1,4 @@
+import { motion } from 'framer-motion';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
   Activity,
@@ -14,6 +15,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useMatch } from '../context/MatchContext';
 import { ConnectionBadge, ReconnectBanner } from './StatusStates';
+import { AnimatedNumber, LiveBeacon } from './BroadcastMotion';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Centre', icon: Home, end: true },
@@ -57,7 +59,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             </div>
           </Link>
 
-          {/* Desktop nav */}
+          {/* Desktop nav with sliding broadcast pill */}
           <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-1 rounded-xl border border-white/10 bg-stadium-900/60 p-1">
             {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
               <NavLink
@@ -65,30 +67,48 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 to={to}
                 end={end}
                 className={({ isActive }) =>
-                  `flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                    isActive
-                      ? 'bg-emerald-500 text-stadium-950 shadow-glow-sm'
-                      : 'text-slate-300 hover:bg-white/5 hover:text-white'
+                  `relative flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    isActive ? 'text-stadium-950' : 'text-slate-300 hover:bg-white/5 hover:text-white'
                   }`
                 }
               >
-                <Icon className="h-3.5 w-3.5" />
-                {label}
+                {({ isActive }) => (
+                  <>
+                    {isActive && (
+                      <motion.span
+                        layoutId="desktop-nav-active-pill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 rounded-lg bg-emerald-500 shadow-glow-sm"
+                      />
+                    )}
+                    <Icon className="relative z-10 h-3.5 w-3.5" />
+                    <span className="relative z-10">{label}</span>
+                  </>
+                )}
               </NavLink>
             ))}
             {user?.role === 'admin' && (
               <NavLink
                 to="/admin"
                 className={({ isActive }) =>
-                  `flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                    isActive
-                      ? 'bg-amber-400 text-stadium-950'
-                      : 'text-amber-300 hover:bg-amber-500/10'
+                  `relative flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    isActive ? 'text-stadium-950' : 'text-amber-300 hover:bg-amber-500/10'
                   }`
                 }
               >
-                <Shield className="h-3.5 w-3.5" />
-                Admin
+                {({ isActive }) => (
+                  <>
+                    {isActive && (
+                      <motion.span
+                        layoutId="desktop-nav-active-pill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 rounded-lg bg-amber-400"
+                      />
+                    )}
+                    <Shield className="relative z-10 h-3.5 w-3.5" />
+                    <span className="relative z-10">Admin</span>
+                  </>
+                )}
               </NavLink>
             )}
           </nav>
@@ -98,17 +118,19 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <div className="hidden sm:block">
               <ConnectionBadge status={wsStatus} lastSeq={lastSeq} onReconnect={reconnectWs} />
             </div>
-            <div className="sm:hidden">
-              <span
-                role="status"
-                aria-label={`Live feed status: ${wsStatus}`}
-                className={`inline-flex h-2.5 w-2.5 rounded-full ${
+            <div className="sm:hidden" role="status" aria-label={`Live feed status: ${wsStatus}`}>
+              <LiveBeacon
+                tone={
                   wsStatus === 'live'
-                    ? 'bg-emerald-400 animate-pulse-live'
+                    ? 'emerald'
+                    : wsStatus === 'replaying'
+                    ? 'sky'
                     : wsStatus === 'offline'
-                    ? 'bg-rose-400'
-                    : 'bg-amber-400 animate-pulse'
-                }`}
+                    ? 'rose'
+                    : 'amber'
+                }
+                active={wsStatus !== 'offline'}
+                size="sm"
               />
             </div>
             {user ? (
@@ -154,15 +176,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
           >
             <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-1.5 text-xs sm:px-6">
               <div className="flex items-center gap-2.5 truncate">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse-live shrink-0" />
+                <LiveBeacon tone={wsStatus === 'live' ? 'emerald' : 'amber'} active={wsStatus !== 'offline'} size="xs" />
                 <span className="font-semibold text-white">{inn.battingTeam}</span>
                 <span className="stat-mono font-bold text-emerald-300">
-                  {inn.runs}/{inn.wickets}
+                  <AnimatedNumber value={inn.runs} />/<AnimatedNumber value={inn.wickets} />
                 </span>
                 <span className="stat-mono text-slate-400">({inn.overs} ov)</span>
                 <span className="hidden md:inline text-slate-500">•</span>
                 <span className="hidden md:inline text-slate-300">
-                  CRR <span className="stat-mono text-white">{inn.runRate.toFixed(2)}</span>
+                  CRR <AnimatedNumber value={inn.runRate} decimals={2} className="stat-mono text-white" />
                 </span>
                 {inn.target !== null && (
                   <span className="hidden sm:inline rounded bg-sky-500/15 px-1.5 py-0.5 text-[11px] font-medium text-sky-300">

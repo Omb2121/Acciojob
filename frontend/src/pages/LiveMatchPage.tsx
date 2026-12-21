@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { BarChart3, ClipboardList, Radio, RefreshCw } from 'lucide-react';
 import { useMatch } from '../context/MatchContext';
 import { ScoreboardHero } from '../components/ScoreboardHero';
@@ -41,7 +42,7 @@ export function LiveMatchPage() {
       {error && <ErrorBanner message={error} onRetry={refreshMatch} />}
       {match && <ScoreboardHero match={match} balls={balls} />}
 
-      {/* Tab switcher */}
+      {/* Tab switcher with sliding active pill */}
       <div
         role="tablist"
         aria-label="Match views"
@@ -51,37 +52,62 @@ export function LiveMatchPage() {
           { id: 'commentary', label: 'Ball-by-Ball', icon: Radio },
           { id: 'scorecard', label: 'Scorecard', icon: ClipboardList },
           { id: 'worm', label: 'Over Analytics', icon: BarChart3 },
-        ].map(({ id, label, icon: Icon }) => (
-          <button
-            key={id}
-            role="tab"
-            type="button"
-            aria-selected={tab === id}
-            onClick={() => setTab(id as typeof tab)}
-            className={`inline-flex shrink-0 flex-1 sm:flex-initial items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 sm:px-4 py-2 text-xs font-semibold transition ${
-              tab === id ? 'bg-emerald-500 text-stadium-950 shadow-glow-sm' : 'text-slate-300 hover:text-white'
-            }`}
-          >
-            <Icon className="h-3.5 w-3.5" />
-            {label}
-          </button>
-        ))}
+        ].map(({ id, label, icon: Icon }) => {
+          const active = tab === id;
+          return (
+            <button
+              key={id}
+              role="tab"
+              type="button"
+              aria-selected={active}
+              onClick={() => setTab(id as typeof tab)}
+              className={`relative inline-flex shrink-0 flex-1 sm:flex-initial items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 sm:px-4 py-2 text-xs font-semibold transition-colors ${
+                active ? 'text-stadium-950' : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              {active && (
+                <motion.span
+                  layoutId="live-arena-active-tab"
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  className="absolute inset-0 rounded-lg bg-emerald-500 shadow-glow-sm"
+                />
+              )}
+              <Icon className="relative z-10 h-3.5 w-3.5" />
+              <span className="relative z-10">{label}</span>
+            </button>
+          );
+        })}
       </div>
 
-      {tab === 'commentary' && (
-        <div className="grid gap-6 lg:grid-cols-12">
-          <div className="lg:col-span-5 space-y-5">
-            {match && <CricketField2D match={match} balls={balls} />}
-            {match && <MatchPulsePanel match={match} balls={balls} />}
-          </div>
-          <div className="lg:col-span-7 space-y-5">
-            <BallFeed balls={balls} maxItems={50} />
-          </div>
-        </div>
-      )}
+      <AnimatePresence mode="wait" initial={false}>
+        {tab === 'commentary' && (
+          <motion.div
+            key="tab-commentary"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            className="grid gap-6 lg:grid-cols-12"
+          >
+            <div className="lg:col-span-5 space-y-5">
+              {match && <CricketField2D match={match} balls={balls} />}
+              {match && <MatchPulsePanel match={match} balls={balls} />}
+            </div>
+            <div className="lg:col-span-7 space-y-5">
+              <BallFeed balls={balls} maxItems={50} />
+            </div>
+          </motion.div>
+        )}
 
-      {tab === 'scorecard' && (
-        <div className="space-y-6">
+        {tab === 'scorecard' && (
+          <motion.div
+            key="tab-scorecard"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            className="space-y-6"
+          >
           {scorecard?.innings?.map((inn) => (
             <div key={inn.number} className="glass-panel overflow-hidden">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-stadium-850/70 px-5 py-3.5">
@@ -166,32 +192,40 @@ export function LiveMatchPage() {
               )}
             </div>
           ))}
-        </div>
-      )}
+          </motion.div>
+        )}
 
-      {tab === 'worm' && (
-        <div className="space-y-6">
-          <div className="grid gap-6 lg:grid-cols-2">
-            {match?.innings?.map((inn) => (
-              <MomentumBarsChart
-                key={`mom-${inn.number}`}
-                overRuns={inn.overRuns}
-                title={`Innings ${inn.number} — ${inn.battingTeam} Momentum`}
-              />
-            ))}
-          </div>
-          <div className="grid gap-6 lg:grid-cols-2">
-            {match?.innings?.map((inn) => (
-              <OverWormChart
-                key={inn.number}
-                overRuns={inn.overRuns}
-                target={inn.target}
-                title={`Innings ${inn.number} — ${inn.battingTeam} Run Worm`}
-              />
-            ))}
-          </div>
-        </div>
-      )}
+        {tab === 'worm' && (
+          <motion.div
+            key="tab-worm"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            className="space-y-6"
+          >
+            <div className="grid gap-6 lg:grid-cols-2">
+              {match?.innings?.map((inn) => (
+                <MomentumBarsChart
+                  key={`mom-${inn.number}`}
+                  overRuns={inn.overRuns}
+                  title={`Innings ${inn.number} — ${inn.battingTeam} Momentum`}
+                />
+              ))}
+            </div>
+            <div className="grid gap-6 lg:grid-cols-2">
+              {match?.innings?.map((inn) => (
+                <OverWormChart
+                  key={inn.number}
+                  overRuns={inn.overRuns}
+                  target={inn.target}
+                  title={`Innings ${inn.number} — ${inn.battingTeam} Run Worm`}
+                />
+              ))}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
