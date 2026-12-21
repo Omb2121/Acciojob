@@ -45,7 +45,14 @@ export function ScoreboardHero({ match, balls }: { match: MatchSummary; balls: B
       aria-label="Live scoreboard"
       className="relative overflow-hidden rounded-3xl border border-emerald-500/25 bg-gradient-to-br from-stadium-900 via-stadium-900/95 to-emerald-950/40 p-5 sm:p-7 shadow-2xl stadium-grid"
     >
+      {/* Top broadcast emerald floodlight edge */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-emerald-400/80 to-transparent" />
       <div className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-emerald-500/10 blur-3xl" />
+
+      {/* Screen-reader live score announcement */}
+      <span className="sr-only" aria-live="polite">
+        {inn.battingTeam} {inn.runs} for {inn.wickets} in {inn.overs} overs. Current run rate {inn.runRate.toFixed(2)}.
+      </span>
 
       <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
         {/* Main score block */}
@@ -144,9 +151,24 @@ export function ScoreboardHero({ match, balls }: { match: MatchSummary; balls: B
         </div>
 
         <div className="flex flex-col justify-center gap-2">
-          <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
-            Recent Deliveries
-          </span>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-300">
+              Recent Deliveries
+            </span>
+            <div
+              className="flex items-center gap-1"
+              aria-label={`Over progress: ${inn.ballsInCurrentOver} of 6 legal balls`}
+            >
+              {[0, 1, 2, 3, 4, 5].map((slot) => (
+                <span
+                  key={slot}
+                  className={`h-1.5 w-3.5 rounded-full transition-colors ${
+                    slot < inn.ballsInCurrentOver ? 'bg-emerald-400' : 'bg-white/15'
+                  }`}
+                />
+              ))}
+            </div>
+          </div>
           <div className="flex flex-wrap items-center gap-1.5">
             {recentBalls.length === 0 ? (
               <span className="text-xs text-slate-500">Waiting for next delivery...</span>

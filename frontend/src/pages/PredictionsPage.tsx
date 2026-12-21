@@ -141,6 +141,7 @@ export function PredictionsPage() {
                       <button
                         key={ov}
                         type="button"
+                        aria-pressed={selectedOver === ov}
                         onClick={() => setSelectedOver(ov)}
                         className={`stat-mono rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
                           selectedOver === ov
@@ -166,6 +167,7 @@ export function PredictionsPage() {
                         <button
                           key={b.value}
                           type="button"
+                          aria-pressed={active}
                           onClick={() => setSelectedBucket(b.value)}
                           className={`flex flex-col items-start gap-1 rounded-2xl border p-4 text-left transition ${
                             active

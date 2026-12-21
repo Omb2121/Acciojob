@@ -67,9 +67,78 @@ export function ConnectionBadge({
 
 export function LoadingState({ label = 'Loading stadium telemetry...' }: { label?: string }) {
   return (
-    <div className="glass-panel flex flex-col items-center justify-center gap-3 p-12 text-center" role="status">
-      <Loader2 className="h-8 w-8 animate-spin text-emerald-400" />
-      <p className="text-sm text-slate-300">{label}</p>
+    <div
+      className="glass-panel p-6 sm:p-7 space-y-5"
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+    >
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="space-y-3 flex-1">
+          <div className="h-5 w-40 rounded-full skeleton-shimmer" />
+          <div className="h-12 w-72 max-w-full rounded-xl skeleton-shimmer" />
+          <div className="h-4 w-56 max-w-full rounded-lg skeleton-shimmer" />
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 lg:min-w-[380px]">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="h-20 rounded-2xl skeleton-shimmer" />
+          ))}
+        </div>
+      </div>
+      <div className="flex items-center justify-center gap-2 border-t border-white/10 pt-4 text-xs text-slate-300">
+        <Loader2 className="h-4 w-4 animate-spin text-emerald-400" />
+        <span>{label}</span>
+      </div>
+    </div>
+  );
+}
+
+export function ReconnectBanner({
+  status,
+  attempt,
+  lastSeq,
+  onReconnect,
+}: {
+  status: WsStatus;
+  attempt?: number;
+  lastSeq: number;
+  onReconnect: () => void;
+}) {
+  if (status !== 'reconnecting' && status !== 'offline') return null;
+  const isOffline = status === 'offline';
+
+  return (
+    <div
+      role="alert"
+      aria-live="assertive"
+      className={`border-b px-4 py-2 text-xs sm:px-6 ${
+        isOffline
+          ? 'border-rose-500/40 bg-rose-950/70 text-rose-100'
+          : 'border-amber-500/35 bg-amber-950/60 text-amber-100'
+      }`}
+    >
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          {isOffline ? (
+            <WifiOff className="h-4 w-4 shrink-0 text-rose-300" />
+          ) : (
+            <Loader2 className="h-4 w-4 shrink-0 animate-spin text-amber-300" />
+          )}
+          <span>
+            {isOffline
+              ? `Live feed disconnected. Cursor held at seq #${lastSeq} for gap-free replay.`
+              : `Reconnecting live feed${attempt ? ` (attempt ${attempt})` : ''} from seq #${lastSeq}...`}
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={onReconnect}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-2.5 py-1 font-semibold text-white transition hover:bg-white/20"
+        >
+          <RefreshCw className="h-3.5 w-3.5" />
+          Reconnect now
+        </button>
+      </div>
     </div>
   );
 }

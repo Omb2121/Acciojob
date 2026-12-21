@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useMatch } from '../context/MatchContext';
-import { ConnectionBadge } from './StatusStates';
+import { ConnectionBadge, ReconnectBanner } from './StatusStates';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Centre', icon: Home, end: true },
@@ -26,12 +26,20 @@ const NAV_ITEMS = [
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuth();
-  const { match, wsStatus, lastSeq, reconnectWs } = useMatch();
+  const { match, wsStatus, wsMeta, lastSeq, reconnectWs } = useMatch();
   const location = useLocation();
   const inn = match?.activeInnings;
 
   return (
     <div className="min-h-screen flex flex-col">
+      {/* Keyboard skip-to-content landmark */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-xl focus:bg-emerald-500 focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:text-stadium-950 focus:shadow-glow"
+      >
+        Skip to main content
+      </a>
+
       {/* Top sticky header */}
       <header className="sticky top-0 z-40 border-b border-white/10 bg-stadium-950/85 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
@@ -170,8 +178,16 @@ export function Layout({ children }: { children: React.ReactNode }) {
         )}
       </header>
 
+      {/* Global reconnect / offline banner */}
+      <ReconnectBanner
+        status={wsStatus}
+        attempt={wsMeta.attempt}
+        lastSeq={lastSeq}
+        onReconnect={reconnectWs}
+      />
+
       {/* Main page content */}
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 pb-24 sm:px-6 lg:pb-10">
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 pb-24 sm:px-6 lg:pb-10 focus:outline-none">
         {children}
       </main>
 

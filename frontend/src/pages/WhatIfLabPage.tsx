@@ -266,6 +266,7 @@ export function WhatIfLabPage() {
                     <button
                       key={opt.value}
                       type="button"
+                      aria-pressed={replacementEvent === opt.value}
                       onClick={() => setReplacementEvent(opt.value)}
                       className={`rounded-xl border px-2.5 py-2.5 text-center transition ${opt.style} ${
                         replacementEvent === opt.value ? 'ring-2 ring-emerald-400 scale-[1.02]' : 'opacity-80 hover:opacity-100'
