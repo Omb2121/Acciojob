@@ -115,6 +115,7 @@ export class CricketWsHub {
     });
 
     ws.on('message', (raw) => {
+      ws.isAlive = true;
       try {
         const msg = JSON.parse(String(raw));
         if (msg?.type === 'ping') {
@@ -218,10 +219,14 @@ export class CricketWsHub {
    * Every ball message ALWAYS carries top-level `type: "ball"` and integer `seq`.
    */
   broadcastBall(matchId, ballDoc, matchSummary = null) {
+    const intSeq = Number(ballDoc?.seq);
+    if (!Number.isInteger(intSeq) || intSeq < 1) {
+      throw new Error(`Invalid ball seq for WebSocket broadcast: ${ballDoc?.seq}`);
+    }
+
     const room = this.rooms.get(matchId);
     if (!room || room.size === 0) return 0;
 
-    const intSeq = Number.parseInt(String(ballDoc.seq), 10);
     const frame = {
       type: 'ball',
       seq: intSeq,

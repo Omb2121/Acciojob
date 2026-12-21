@@ -186,6 +186,11 @@ describe('CricketWsHub race-safe replay (live TCP/WS)', () => {
     expect(liveMsgs[0].seq).toBe(7);
     expect(liveMsgs[0].replayed).toBe(false);
 
+    // Verify invalid/non-integer seq is strictly rejected before broadcast
+    expect(() => hub.broadcastBall('demo', { seq: 1.5 })).toThrow(/Invalid ball seq/);
+    expect(() => hub.broadcastBall('demo', { seq: NaN })).toThrow(/Invalid ball seq/);
+    expect(() => hub.broadcastBall('demo', {})).toThrow(/Invalid ball seq/);
+
     ws.close();
   });
 });
