@@ -58,13 +58,17 @@ export function isOverLocked(match, innings, overNumber) {
  * Idempotently settles all pending predictions for a completed over.
  * Uses conditional update (status: 'pending') so points are never double-awarded.
  */
-export async function settlePredictionsForOver({ matchId, innings, overNumber, actualRuns }) {
-  const pending = await Prediction.find({
+export async function settlePredictionsForOver({ matchId, innings, overNumber, actualRuns, cycle = null }) {
+  const query = {
     matchId,
     innings,
     overNumber,
     status: 'pending',
-  }).lean();
+  };
+  if (cycle !== null && cycle !== undefined) {
+    query.cycle = cycle;
+  }
+  const pending = await Prediction.find(query).lean();
 
   if (!pending.length) return [];
 

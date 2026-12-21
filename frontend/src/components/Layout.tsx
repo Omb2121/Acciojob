@@ -86,9 +86,22 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </nav>
 
           {/* Right status & auth */}
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <div className="hidden sm:block">
               <ConnectionBadge status={wsStatus} lastSeq={lastSeq} onReconnect={reconnectWs} />
+            </div>
+            <div className="sm:hidden">
+              <span
+                role="status"
+                aria-label={`Live feed status: ${wsStatus}`}
+                className={`inline-flex h-2.5 w-2.5 rounded-full ${
+                  wsStatus === 'live'
+                    ? 'bg-emerald-400 animate-pulse-live'
+                    : wsStatus === 'offline'
+                    ? 'bg-rose-400'
+                    : 'bg-amber-400 animate-pulse'
+                }`}
+              />
             </div>
             {user ? (
               <div className="flex items-center gap-2">
@@ -173,7 +186,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
       {/* Mobile bottom navigation */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed bottom-0 inset-x-0 z-40 grid grid-cols-6 border-t border-white/10 bg-stadium-950/95 backdrop-blur-xl lg:hidden"
+        className={`fixed bottom-0 inset-x-0 z-40 grid border-t border-white/10 bg-stadium-950/95 backdrop-blur-xl lg:hidden ${
+          user?.role === 'admin' ? 'grid-cols-7' : 'grid-cols-6'
+        }`}
       >
         {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
           <NavLink
@@ -190,6 +205,19 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <span className="truncate">{label}</span>
           </NavLink>
         ))}
+        {user?.role === 'admin' && (
+          <NavLink
+            to="/admin"
+            className={({ isActive }) =>
+              `flex flex-col items-center justify-center gap-0.5 py-2.5 text-[10px] font-medium transition ${
+                isActive ? 'text-amber-300' : 'text-amber-400/80 hover:text-amber-200'
+              }`
+            }
+          >
+            <Shield className="h-4 w-4" />
+            <span className="truncate">Admin</span>
+          </NavLink>
+        )}
       </nav>
     </div>
   );

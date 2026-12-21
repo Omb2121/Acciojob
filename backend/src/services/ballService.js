@@ -143,6 +143,7 @@ export async function recordSimulatedBall(matchId, { forcedEvent = null, skipAi 
           innings: completedOver.innings,
           overNumber: completedOver.overNumber,
           actualRuns: completedOver.runs,
+          cycle: savedMatch.seasonRound ?? 1,
         });
 
         if (settledPredictions.length > 0) {

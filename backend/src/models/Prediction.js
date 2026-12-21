@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 const predictionSchema = new mongoose.Schema(
   {
     matchId: { type: String, required: true, index: true },
+    cycle: { type: Number, default: 1, min: 1 },
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     username: { type: String, required: true },
     innings: { type: Number, required: true, min: 1, max: 2 },
@@ -34,8 +35,8 @@ const predictionSchema = new mongoose.Schema(
   }
 );
 
-// Enforce exactly one prediction per user per over per innings per match
-predictionSchema.index({ matchId: 1, userId: 1, innings: 1, overNumber: 1 }, { unique: true });
-predictionSchema.index({ matchId: 1, innings: 1, overNumber: 1, status: 1 });
+// Enforce exactly one prediction per user per over per innings per cycle/round
+predictionSchema.index({ matchId: 1, cycle: 1, userId: 1, innings: 1, overNumber: 1 }, { unique: true });
+predictionSchema.index({ matchId: 1, cycle: 1, innings: 1, overNumber: 1, status: 1 });
 
 export const Prediction = mongoose.model('Prediction', predictionSchema);

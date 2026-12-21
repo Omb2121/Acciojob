@@ -39,6 +39,7 @@ export function AdminDashboardPage() {
   const [count, setCount] = useState(1);
   const [event, setEvent] = useState<string>('');
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const loadAdmin = useCallback(async () => {
@@ -51,6 +52,8 @@ export function AdminDashboardPage() {
       setUsers(us.users);
     } catch (err) {
       setMsg({ ok: false, text: err instanceof Error ? err.message : 'Failed to load admin overview' });
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -146,14 +149,19 @@ export function AdminDashboardPage() {
       )}
 
       {/* Telemetry cards */}
-      {overview && (
+      {loading && !overview ? (
+        <div className="glass-panel flex items-center justify-center gap-2 p-8 text-xs text-slate-300">
+          <Loader2 className="h-4 w-4 animate-spin text-emerald-400" />
+          Loading admin telemetry...
+        </div>
+      ) : overview ? (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <StatCard label="Global Seq Counter" value={`#${overview.globalSeq}`} sub="Monotonic, persisted" />
           <StatCard label="Persisted Balls" value={String(overview.counts.balls)} sub={`DB: ${overview.dbMode}`} />
           <StatCard label="Active WS Clients" value={String(overview.websocket.activeClients)} sub={`${overview.websocket.totalConnections} total`} />
           <StatCard label="Users / Predictions" value={`${overview.counts.users} / ${overview.counts.predictions}`} sub={`${overview.counts.chatMessages} chat msgs`} />
         </div>
-      )}
+      ) : null}
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Manual simulate trigger */}

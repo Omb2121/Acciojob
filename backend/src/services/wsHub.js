@@ -68,7 +68,9 @@ export class CricketWsHub {
 
   async _handleConnection(ws, req) {
     const url = new URL(req.url || '/ws', 'http://localhost');
-    const matchId = (url.searchParams.get('matchId') || 'demo').trim() || 'demo';
+    const rawMatchId = (url.searchParams.get('matchId') || 'demo').trim();
+    // Sanitize room identifier to prevent unbounded room-key abuse
+    const matchId = /^[a-zA-Z0-9_-]{1,64}$/.test(rawMatchId) ? rawMatchId : 'demo';
     const rawSince = url.searchParams.get('since');
     const parsedSince = Number.parseInt(rawSince ?? '0', 10);
     const since = Number.isFinite(parsedSince) && parsedSince >= 0 ? parsedSince : 0;

@@ -30,6 +30,7 @@ router.post('/matches/:id/predictions', requireAuth, async (req, res, next) => {
       return res.status(404).json({ error: `Match "${matchId}" not found.` });
     }
 
+    const cycle = match.seasonRound ?? 1;
     const innings = parsed.innings ?? match.currentInnings;
     if (overNumber > match.maxOvers) {
       return res.status(400).json({ error: `Over number must be between 1 and ${match.maxOvers}.` });
@@ -44,6 +45,7 @@ router.post('/matches/:id/predictions', requireAuth, async (req, res, next) => {
 
     const existing = await Prediction.findOne({
       matchId,
+      cycle,
       userId: req.user._id,
       innings,
       overNumber,
@@ -60,6 +62,7 @@ router.post('/matches/:id/predictions', requireAuth, async (req, res, next) => {
     try {
       prediction = await Prediction.create({
         matchId,
+        cycle,
         userId: req.user._id,
         username: req.user.username,
         innings,
@@ -134,8 +137,16 @@ router.get('/matches/:id/predictions/summary', async (req, res, next) => {
   try {
     const innings = Number.parseInt(String(req.query.innings ?? '1'), 10) || 1;
     const overNumber = Number.parseInt(String(req.query.overNumber ?? '1'), 10) || 1;
+    const cycle = req.query.cycle ? Number.parseInt(String(req.query.cycle), 10) : null;
+    const matchFilter = { matchId: req.params.id, innings, overNumber };
+    if (Number.isFinite(cycle) && cycle > 0) {
+      matchFilter.cycle = cycle;
+    } else {
+      const m = await Match.findOne({ matchId: req.params.id }, { seasonRound: 1 }).lean();
+      if (m?.seasonRound) matchFilter.cycle = m.seasonRound;
+    }
     const rows = await Prediction.aggregate([
-      { $match: { matchId: req.params.id, innings, overNumber } },
+      { $match: matchFilter },
       { $group: { _id: '$bucket', count: { $sum: 1 } } },
     ]);
 
