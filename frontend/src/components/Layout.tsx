@@ -1,0 +1,196 @@
+import { Link, NavLink, useLocation } from 'react-router-dom';
+import {
+  Activity,
+  Bot,
+  FlaskConical,
+  Home,
+  LogIn,
+  LogOut,
+  MessageSquare,
+  Shield,
+  Trophy,
+  Zap,
+} from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { useMatch } from '../context/MatchContext';
+import { ConnectionBadge } from './StatusStates';
+
+const NAV_ITEMS = [
+  { to: '/', label: 'Centre', icon: Home, end: true },
+  { to: '/live', label: 'Live', icon: Activity },
+  { to: '/predictions', label: 'Predict', icon: Trophy },
+  { to: '/chat', label: 'Chat', icon: MessageSquare },
+  { to: '/ask', label: 'Ask AI', icon: Bot },
+  { to: '/what-if', label: 'What-If', icon: FlaskConical },
+];
+
+export function Layout({ children }: { children: React.ReactNode }) {
+  const { user, logout } = useAuth();
+  const { match, wsStatus, lastSeq, reconnectWs } = useMatch();
+  const location = useLocation();
+  const inn = match?.activeInnings;
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      {/* Top sticky header */}
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-stadium-950/85 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <Link to="/" className="flex items-center gap-2.5 shrink-0 group">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 text-stadium-950 shadow-glow-sm transition group-hover:scale-105">
+              <Zap className="h-5 w-5 fill-current" />
+            </div>
+            <div className="leading-tight">
+              <span className="font-display text-base font-bold tracking-tight text-white">
+                KRIK<span className="text-emerald-400">BUZZ</span>
+              </span>
+              <span className="block text-[10px] font-medium uppercase tracking-[0.18em] text-slate-400">
+                Live Stadium
+              </span>
+            </div>
+          </Link>
+
+          {/* Desktop nav */}
+          <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-1 rounded-xl border border-white/10 bg-stadium-900/60 p-1">
+            {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={end}
+                className={({ isActive }) =>
+                  `flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                    isActive
+                      ? 'bg-emerald-500 text-stadium-950 shadow-glow-sm'
+                      : 'text-slate-300 hover:bg-white/5 hover:text-white'
+                  }`
+                }
+              >
+                <Icon className="h-3.5 w-3.5" />
+                {label}
+              </NavLink>
+            ))}
+            {user?.role === 'admin' && (
+              <NavLink
+                to="/admin"
+                className={({ isActive }) =>
+                  `flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                    isActive
+                      ? 'bg-amber-400 text-stadium-950'
+                      : 'text-amber-300 hover:bg-amber-500/10'
+                  }`
+                }
+              >
+                <Shield className="h-3.5 w-3.5" />
+                Admin
+              </NavLink>
+            )}
+          </nav>
+
+          {/* Right status & auth */}
+          <div className="flex items-center gap-2.5">
+            <div className="hidden sm:block">
+              <ConnectionBadge status={wsStatus} lastSeq={lastSeq} onReconnect={reconnectWs} />
+            </div>
+            {user ? (
+              <div className="flex items-center gap-2">
+                <Link
+                  to={user.role === 'admin' ? '/admin' : '/predictions'}
+                  className="hidden sm:flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs transition hover:border-emerald-400/40"
+                >
+                  <span className="font-semibold text-white">{user.username}</span>
+                  <span
+                    className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                      user.role === 'admin'
+                        ? 'bg-amber-500/20 text-amber-300'
+                        : 'bg-emerald-500/20 text-emerald-300'
+                    }`}
+                  >
+                    {user.role}
+                  </span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={logout}
+                  aria-label="Sign out"
+                  className="rounded-xl border border-white/10 bg-white/5 p-2 text-slate-300 transition hover:border-rose-400/40 hover:text-rose-300"
+                >
+                  <LogOut className="h-4 w-4" />
+                </button>
+              </div>
+            ) : (
+              <Link to="/auth" className="btn-primary !py-2 !px-3.5 !text-xs">
+                <LogIn className="h-3.5 w-3.5" />
+                Sign In
+              </Link>
+            )}
+          </div>
+        </div>
+
+        {/* Live compact ticker strip */}
+        {inn && location.pathname !== '/live' && (
+          <Link
+            to="/live"
+            className="block border-t border-white/5 bg-stadium-900/90 transition hover:bg-stadium-850"
+          >
+            <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-1.5 text-xs sm:px-6">
+              <div className="flex items-center gap-2.5 truncate">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse-live shrink-0" />
+                <span className="font-semibold text-white">{inn.battingTeam}</span>
+                <span className="stat-mono font-bold text-emerald-300">
+                  {inn.runs}/{inn.wickets}
+                </span>
+                <span className="stat-mono text-slate-400">({inn.overs} ov)</span>
+                <span className="hidden md:inline text-slate-500">•</span>
+                <span className="hidden md:inline text-slate-300">
+                  CRR <span className="stat-mono text-white">{inn.runRate.toFixed(2)}</span>
+                </span>
+                {inn.target !== null && (
+                  <span className="hidden sm:inline rounded bg-sky-500/15 px-1.5 py-0.5 text-[11px] font-medium text-sky-300">
+                    Target {inn.target}
+                  </span>
+                )}
+              </div>
+              <span className="shrink-0 text-[11px] font-medium text-emerald-400">
+                Open Live Feed →
+              </span>
+            </div>
+          </Link>
+        )}
+      </header>
+
+      {/* Main page content */}
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 pb-24 sm:px-6 lg:pb-10">
+        {children}
+      </main>
+
+      {/* Footer (desktop) */}
+      <footer className="hidden lg:block border-t border-white/5 bg-stadium-950/60 py-5 text-xs text-slate-500">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-6">
+          <span>Krikbuzz Live — Persistent Ball-by-Ball WebSocket Stadium</span>
+          <span className="stat-mono">Match: demo • Ordered Replay • Immutable What-If Lab</span>
+        </div>
+      </footer>
+
+      {/* Mobile bottom navigation */}
+      <nav
+        aria-label="Mobile navigation"
+        className="fixed bottom-0 inset-x-0 z-40 grid grid-cols-6 border-t border-white/10 bg-stadium-950/95 backdrop-blur-xl lg:hidden"
+      >
+        {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
+          <NavLink
+            key={to}
+            to={to}
+            end={end}
+            className={({ isActive }) =>
+              `flex flex-col items-center justify-center gap-0.5 py-2.5 text-[10px] font-medium transition ${
+                isActive ? 'text-emerald-400' : 'text-slate-400 hover:text-slate-200'
+              }`
+            }
+          >
+            <Icon className="h-4 w-4" />
+            <span className="truncate">{label}</span>
+          </NavLink>
+        ))}
+      </nav>
+    </div>
+  );
+}
