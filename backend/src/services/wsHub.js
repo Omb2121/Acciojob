@@ -26,6 +26,7 @@ export class CricketWsHub {
     this.wss = new WebSocketServer({
       server: httpServer,
       path,
+      maxPayload: 64 * 1024, // protect server from oversized client frames
     });
 
     this.wss.on('connection', (ws, req) => {
@@ -58,21 +59,30 @@ export class CricketWsHub {
     return this.rooms.get(matchId);
   }
 
-  _safeSend(ws, payload) {
-    if (ws.readyState === WebSocket.OPEN) {
-      ws.send(JSON.stringify(payload));
+  _safeSend(ws, payload, preSerialized = null) {
+    if (ws.readyState !== WebSocket.OPEN) return false;
+    try {
+      ws.send(preSerialized !== null ? preSerialized : JSON.stringify(payload));
       return true;
+    } catch {
+      return false;
     }
-    return false;
   }
 
   async _handleConnection(ws, req) {
-    const url = new URL(req.url || '/ws', 'http://localhost');
-    const rawMatchId = (url.searchParams.get('matchId') || 'demo').trim();
+    let rawMatchId = 'demo';
+    let rawSince = '0';
+    try {
+      const url = new URL(req.url || '/ws', 'http://localhost');
+      rawMatchId = (url.searchParams.get('matchId') || 'demo').trim();
+      rawSince = url.searchParams.get('since') ?? '0';
+    } catch {
+      rawMatchId = 'demo';
+      rawSince = '0';
+    }
     // Sanitize room identifier to prevent unbounded room-key abuse
     const matchId = /^[a-zA-Z0-9_-]{1,64}$/.test(rawMatchId) ? rawMatchId : 'demo';
-    const rawSince = url.searchParams.get('since');
-    const parsedSince = Number.parseInt(rawSince ?? '0', 10);
+    const parsedSince = Number.parseInt(rawSince, 10);
     const since = Number.isFinite(parsedSince) && parsedSince >= 0 ? parsedSince : 0;
 
     ws.isAlive = true;
@@ -223,6 +233,9 @@ export class CricketWsHub {
       summary: matchSummary,
     };
 
+    // Pre-serialize once per broadcast instead of once per connected client
+    const serialized = JSON.stringify(frame);
+
     let delivered = 0;
     for (const client of room) {
       if (client.mode === 'buffering') {
@@ -230,7 +243,7 @@ export class CricketWsHub {
         continue;
       }
       if (intSeq <= client.lastSentSeq) continue;
-      if (this._safeSend(client.ws, frame)) {
+      if (this._safeSend(client.ws, frame, serialized)) {
         client.lastSentSeq = intSeq;
         delivered += 1;
       }
@@ -245,13 +258,14 @@ export class CricketWsHub {
     const room = this.rooms.get(matchId);
     if (!room || room.size === 0) return 0;
 
+    const serialized = JSON.stringify(frame);
     let delivered = 0;
     for (const client of room) {
       if (client.mode === 'buffering') {
         client.buffer.push(frame);
         continue;
       }
-      if (this._safeSend(client.ws, frame)) {
+      if (this._safeSend(client.ws, frame, serialized)) {
         delivered += 1;
       }
     }

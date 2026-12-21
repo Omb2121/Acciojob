@@ -23,6 +23,7 @@ export class CricketWsClient {
   private closedManually = false;
   private reconnectTimer: number | null = null;
   private pingTimer: number | null = null;
+  private lastActivityAt = 0;
 
   constructor(matchId: string, callbacks: WsCallbacks, initialSince = 0) {
     this.matchId = matchId;
@@ -52,11 +53,13 @@ export class CricketWsClient {
 
     socket.onopen = () => {
       this.attempt = 0;
+      this.lastActivityAt = Date.now();
       this.callbacks.onStatus('replaying', { lastSeq: this.lastSeq });
       this._startPing();
     };
 
     socket.onmessage = (event) => {
+      this.lastActivityAt = Date.now();
       try {
         const msg = JSON.parse(String(event.data));
         if (msg.type === 'ball' && Number.isInteger(msg.seq)) {
@@ -106,9 +109,13 @@ export class CricketWsClient {
   private _startPing() {
     this._stopPing();
     this.pingTimer = window.setInterval(() => {
-      if (this.ws?.readyState === WebSocket.OPEN) {
-        this.ws.send(JSON.stringify({ type: 'ping' }));
+      if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+      // Detect half-open silent network drops (no pong/frame for > 45s) and force reconnect
+      if (this.lastActivityAt > 0 && Date.now() - this.lastActivityAt > 45_000) {
+        this.ws.close();
+        return;
       }
+      this.ws.send(JSON.stringify({ type: 'ping' }));
     }, 20_000);
   }
 
