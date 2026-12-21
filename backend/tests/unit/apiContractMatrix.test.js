@@ -210,9 +210,10 @@ describe('Complete Krikbuzz Live API Contract Matrix (All 10 Required Endpoints)
     const res = await request(app).get('/api/health');
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({
-      status: 'ok',
+      status: res.body.dbConnected ? 'ok' : 'degraded',
       service: 'krikbuzz-live-backend',
       dbConnected: expect.any(Boolean),
+      dbMode: expect.any(String),
       aiConfigured: expect.any(Boolean),
       globalSeq: expect.any(Number),
       simulator: expect.any(Object),

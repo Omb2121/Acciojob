@@ -104,15 +104,25 @@ export class CricketWsHub {
     room.add(clientState);
     this.totalConnections += 1;
 
-    ws.on('close', () => {
+    ws.on('close', (code) => {
       room.delete(clientState);
       if (room.size === 0) this.rooms.delete(matchId);
+      if (process.env.NODE_ENV !== 'test') {
+        console.log(`[WS] Client disconnected matchId=${matchId} code=${code} remaining=${room.size}`);
+      }
     });
 
-    ws.on('error', () => {
+    ws.on('error', (err) => {
       room.delete(clientState);
       if (room.size === 0) this.rooms.delete(matchId);
+      if (process.env.NODE_ENV !== 'test') {
+        console.warn(`[WS] Client error matchId=${matchId}: ${err.message}`);
+      }
     });
+
+    if (process.env.NODE_ENV !== 'test') {
+      console.log(`[WS] Client connected matchId=${matchId} since=${since} roomSize=${room.size}`);
+    }
 
     ws.on('message', (raw) => {
       ws.isAlive = true;

@@ -1,9 +1,8 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
-import mongoose from 'mongoose';
 import { getEnv } from './config/env.js';
-import { getDbMode } from './config/db.js';
+import { getDbDiagnostics } from './config/db.js';
 import { isAiConfigured } from './services/aiService.js';
 import { demoSimulator } from './services/simulatorService.js';
 import { wsHub } from './services/wsHub.js';
@@ -50,9 +49,9 @@ export function createApp() {
   app.use(express.json({ limit: '1mb' }));
 
   app.get('/api/health', async (_req, res) => {
-    const dbConnected = mongoose.connection.readyState === 1;
+    const db = getDbDiagnostics();
     let globalSeq = 0;
-    if (dbConnected) {
+    if (db.connected) {
       try {
         globalSeq = await getCurrentGlobalSeq();
       } catch {
@@ -60,11 +59,13 @@ export function createApp() {
       }
     }
     res.json({
-      status: 'ok',
+      status: db.connected ? 'ok' : 'degraded',
       service: 'krikbuzz-live-backend',
       timestamp: new Date().toISOString(),
-      dbMode: getDbMode(),
-      dbConnected,
+      dbMode: db.mode,
+      dbConnected: db.connected,
+      dbReadyState: db.readyState,
+      dbError: db.lastError,
       aiConfigured: isAiConfigured(),
       globalSeq,
       simulator: demoSimulator.getStatus(),

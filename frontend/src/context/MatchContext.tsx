@@ -39,7 +39,7 @@ export function MatchProvider({ children, matchId = 'demo' }: { children: React.
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [aiConfigured, setAiConfigured] = useState(false);
-  const [dbMode, setDbMode] = useState('unknown');
+  const [dbMode, setDbMode] = useState('checking');
 
   const clientRef = useRef<CricketWsClient | null>(null);
   const seenSeqRef = useRef<Set<number>>(new Set());
@@ -105,14 +105,17 @@ export function MatchProvider({ children, matchId = 'demo' }: { children: React.
         if (!active) return;
 
         if (health.status === 'fulfilled') {
-          setAiConfigured(Boolean(health.value.aiConfigured));
-          setDbMode(health.value.dbMode || 'mongodb');
+          const h = health.value as { aiConfigured: boolean; dbMode: string; dbConnected?: boolean };
+          setAiConfigured(Boolean(h.aiConfigured));
+          setDbMode(h.dbConnected === false ? 'disconnected' : (h.dbMode || 'mongodb'));
+        } else {
+          setDbMode('backend-offline');
         }
         if (matchRes.status === 'fulfilled') {
           setMatch(matchRes.value.match);
           setError(null);
         } else {
-          setError('Live backend is offline or unreachable. Ensure the API server is running.');
+          setError('Backend API (localhost:4000) is unreachable — MongoDB not connected. Configure backend/.env with MONGODB_URI and start npm run dev:backend.');
         }
         if (ballsRes.status === 'fulfilled' && Array.isArray(ballsRes.value.balls)) {
           const initialBalls = ballsRes.value.balls.slice().sort((a, b) => b.seq - a.seq);
