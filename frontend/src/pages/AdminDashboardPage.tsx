@@ -276,23 +276,31 @@ export function AdminDashboardPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
-              {users.map((u) => (
-                <tr key={u.id} className="hover:bg-white/[0.02]">
-                  <td className="px-5 py-2.5 font-semibold text-white">{u.username}</td>
-                  <td className="px-5 py-2.5 text-slate-400">{u.email}</td>
-                  <td className="px-3 py-2.5">
-                    <span
-                      className={`rounded-md px-2 py-0.5 text-[10px] font-bold uppercase ${
-                        u.role === 'admin' ? 'bg-amber-500/20 text-amber-300' : 'bg-emerald-500/15 text-emerald-300'
-                      }`}
-                    >
-                      {u.role}
-                    </span>
+              {users.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="px-5 py-6 text-center text-xs text-slate-400">
+                    {loading ? 'Loading registered accounts...' : 'No registered accounts found.'}
                   </td>
-                  <td className="stat-mono px-3 py-2.5 text-right font-bold text-emerald-300">{u.points}</td>
-                  <td className="stat-mono px-5 py-2.5 text-right text-slate-300">{u.predictionsCount}</td>
                 </tr>
-              ))}
+              ) : (
+                users.map((u) => (
+                  <tr key={u.id} className="hover:bg-white/[0.02]">
+                    <td className="px-5 py-2.5 font-semibold text-white">{u.username}</td>
+                    <td className="px-5 py-2.5 text-slate-300">{u.email}</td>
+                    <td className="px-3 py-2.5">
+                      <span
+                        className={`rounded-md px-2 py-0.5 text-[10px] font-bold uppercase ${
+                          u.role === 'admin' ? 'bg-amber-500/20 text-amber-300' : 'bg-emerald-500/15 text-emerald-300'
+                        }`}
+                      >
+                        {u.role}
+                      </span>
+                    </td>
+                    <td className="stat-mono px-3 py-2.5 text-right font-bold text-emerald-300">{u.points}</td>
+                    <td className="stat-mono px-5 py-2.5 text-right text-slate-300">{u.predictionsCount}</td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
@@ -303,10 +311,10 @@ export function AdminDashboardPage() {
 
 function StatCard({ label, value, sub }: { label: string; value: string; sub: string }) {
   return (
-    <div className="glass-panel p-4">
-      <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">{label}</span>
+    <div className="broadcast-panel p-4">
+      <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-300">{label}</span>
       <span className="stat-mono mt-1 block text-2xl font-bold text-white">{value}</span>
-      <span className="mt-0.5 block text-[11px] text-slate-500">{sub}</span>
+      <span className="mt-0.5 block text-[11px] text-slate-400">{sub}</span>
     </div>
   );
 }

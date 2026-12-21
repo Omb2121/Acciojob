@@ -42,7 +42,11 @@ export function LiveMatchPage() {
       {match && <ScoreboardHero match={match} balls={balls} />}
 
       {/* Tab switcher */}
-      <div role="tablist" aria-label="Match views" className="inline-flex rounded-xl border border-white/10 bg-stadium-900/70 p-1">
+      <div
+        role="tablist"
+        aria-label="Match views"
+        className="flex w-full sm:w-auto sm:inline-flex overflow-x-auto rounded-xl border border-white/10 bg-stadium-900/75 p-1 gap-1"
+      >
         {[
           { id: 'commentary', label: 'Ball-by-Ball', icon: Radio },
           { id: 'scorecard', label: 'Scorecard', icon: ClipboardList },
@@ -54,8 +58,8 @@ export function LiveMatchPage() {
             type="button"
             aria-selected={tab === id}
             onClick={() => setTab(id as typeof tab)}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold transition ${
-              tab === id ? 'bg-emerald-500 text-stadium-950' : 'text-slate-300 hover:text-white'
+            className={`inline-flex shrink-0 flex-1 sm:flex-initial items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 sm:px-4 py-2 text-xs font-semibold transition ${
+              tab === id ? 'bg-emerald-500 text-stadium-950 shadow-glow-sm' : 'text-slate-300 hover:text-white'
             }`}
           >
             <Icon className="h-3.5 w-3.5" />

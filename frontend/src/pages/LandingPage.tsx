@@ -175,7 +175,7 @@ export function LandingPage() {
                   </span>
                   <div className="min-w-0">
                     <div className="truncate text-xs font-semibold text-white">{row.username}</div>
-                    <div className="text-[10px] text-slate-500">{row.exactHits} exact · {row.adjacentHits} adj</div>
+                    <div className="text-[10px] text-slate-400">{row.exactHits} exact · {row.adjacentHits} adj</div>
                   </div>
                 </div>
                 <span className="stat-mono text-sm font-bold text-emerald-300">{row.points} pt</span>

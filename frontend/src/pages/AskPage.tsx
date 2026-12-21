@@ -54,7 +54,8 @@ export function AskPage() {
       </div>
 
       {/* Prompt bar */}
-      <div className="glass-panel p-5 space-y-4">
+      <div className="broadcast-panel relative overflow-hidden p-5 space-y-4">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-cyan-400/80 to-emerald-400/80" />
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -77,7 +78,7 @@ export function AskPage() {
         </form>
 
         <div className="space-y-1.5">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
             Quick Prompts (includes an out-of-scope guardrail test)
           </span>
           <div className="flex flex-wrap gap-2">

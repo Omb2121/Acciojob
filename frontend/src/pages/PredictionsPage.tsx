@@ -306,7 +306,7 @@ export function PredictionsPage() {
                           {row.username}
                           {user?.id === row.id && <span className="ml-1.5 text-[10px] text-emerald-400">(You)</span>}
                         </div>
-                        <div className="text-[10px] text-slate-500">
+                        <div className="text-[10px] text-slate-400">
                           {row.exactHits} exact · {row.adjacentHits} adjacent · {row.predictionsCount} total
                         </div>
                       </div>

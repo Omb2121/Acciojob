@@ -76,7 +76,8 @@ export function ChatPage() {
         </div>
       </div>
 
-      <div className="glass-panel flex flex-col overflow-hidden h-[520px]">
+      <div className="broadcast-panel relative flex flex-col overflow-hidden h-[calc(100vh-230px)] min-h-[420px] max-h-[600px]">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-cyan-400/60 via-emerald-400/80 to-transparent" />
         <div className="flex items-center justify-between border-b border-white/10 bg-stadium-850/70 px-5 py-3 text-xs">
           <div className="flex items-center gap-2 text-slate-200 font-semibold">
             <MessageSquare className="h-4 w-4 text-emerald-400" />
@@ -175,9 +176,9 @@ export function ChatPage() {
             </form>
           )}
           {user && (
-            <div className="flex items-center justify-between text-[10px] text-slate-500">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400">
               <span>Moderated before save & broadcast — blocked messages never reach other fans.</span>
-              <span className="stat-mono">Window quota: {remaining}/5</span>
+              <span className="stat-mono font-semibold text-slate-300">Window quota: {remaining}/5</span>
             </div>
           )}
         </div>
