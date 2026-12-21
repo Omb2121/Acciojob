@@ -1,0 +1,125 @@
+import { Prediction } from '../models/Prediction.js';
+import { User } from '../models/User.js';
+
+export const BUCKETS = ['0-5', '6-10', '11+'];
+
+export function runsToBucket(runs) {
+  const safe = Number(runs || 0);
+  if (safe <= 5) return '0-5';
+  if (safe <= 10) return '6-10';
+  return '11+';
+}
+
+export function scorePrediction(predictedBucket, actualRuns) {
+  const actualBucket = runsToBucket(actualRuns);
+  const pIdx = BUCKETS.indexOf(predictedBucket);
+  const aIdx = BUCKETS.indexOf(actualBucket);
+
+  if (pIdx === -1 || aIdx === -1) {
+    throw new Error(`Invalid prediction bucket: ${predictedBucket}`);
+  }
+
+  const diff = Math.abs(pIdx - aIdx);
+  if (diff === 0) {
+    return { actualBucket, outcome: 'exact', pointsAwarded: 10 };
+  }
+  if (diff === 1) {
+    return { actualBucket, outcome: 'adjacent', pointsAwarded: 3 };
+  }
+  return { actualBucket, outcome: 'miss', pointsAwarded: 0 };
+}
+
+/**
+ * Checks whether predictions for (innings, overNumber) are locked.
+ * A prediction locks as soon as that over begins (its first delivery is bowled)
+ * or once the match/innings has moved past it.
+ */
+export function isOverLocked(match, innings, overNumber) {
+  if (!match || match.status === 'completed') return true;
+  if (innings < match.currentInnings) return true;
+  if (innings > match.currentInnings) return false;
+
+  const inn = match.innings[match.currentInnings - 1];
+  if (!inn) return true;
+
+  const completedOvers = Math.floor((inn.legalBalls || 0) / 6);
+  const ballsInCurrentOver = (inn.legalBalls || 0) % 6;
+
+  // Already completed overs are locked
+  if (overNumber <= completedOvers) return true;
+  // Lock as soon as the first delivery of this over is bowled (legal OR extra like wide/noball)
+  if (Array.isArray(inn.overRuns) && inn.overRuns.length >= overNumber) return true;
+  if (overNumber === completedOvers + 1 && ballsInCurrentOver > 0) return true;
+
+  return false;
+}
+
+/**
+ * Idempotently settles all pending predictions for a completed over.
+ * Uses conditional update (status: 'pending') so points are never double-awarded.
+ */
+export async function settlePredictionsForOver({ matchId, innings, overNumber, actualRuns }) {
+  const pending = await Prediction.find({
+    matchId,
+    innings,
+    overNumber,
+    status: 'pending',
+  }).lean();
+
+  if (!pending.length) return [];
+
+  const settled = [];
+  for (const pred of pending) {
+    const result = scorePrediction(pred.bucket, actualRuns);
+    const updated = await Prediction.findOneAndUpdate(
+      { _id: pred._id, status: 'pending' },
+      {
+        $set: {
+          status: 'settled',
+          actualRuns,
+          actualBucket: result.actualBucket,
+          outcome: result.outcome,
+          pointsAwarded: result.pointsAwarded,
+          settledAt: new Date(),
+        },
+      },
+      { new: true }
+    ).lean();
+
+    if (updated) {
+      await User.findByIdAndUpdate(pred.userId, {
+        $inc: {
+          points: result.pointsAwarded,
+          exactHits: result.outcome === 'exact' ? 1 : 0,
+          adjacentHits: result.outcome === 'adjacent' ? 1 : 0,
+        },
+      });
+      settled.push(updated);
+    }
+  }
+
+  return settled;
+}
+
+export async function getLeaderboard(limit = 25) {
+  const safeLimit = Math.min(100, Math.max(1, Number(limit) || 25));
+  const users = await User.find(
+    {},
+    { username: 1, points: 1, predictionsCount: 1, exactHits: 1, adjacentHits: 1, favoriteTeam: 1, role: 1, createdAt: 1 }
+  )
+    .sort({ points: -1, exactHits: -1, adjacentHits: -1, createdAt: 1 })
+    .limit(safeLimit)
+    .lean();
+
+  return users.map((u, idx) => ({
+    rank: idx + 1,
+    id: u._id.toString(),
+    username: u.username,
+    points: u.points,
+    predictionsCount: u.predictionsCount,
+    exactHits: u.exactHits,
+    adjacentHits: u.adjacentHits,
+    favoriteTeam: u.favoriteTeam,
+    role: u.role,
+  }));
+}
