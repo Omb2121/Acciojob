@@ -30,15 +30,19 @@
 
 @layer components {
   .glass-panel {
-    @apply rounded-2xl border border-white/10 bg-stadium-900/70 backdrop-blur-xl shadow-xl;
+    @apply rounded-2xl border border-white/10 bg-stadium-900/75 backdrop-blur-xl shadow-xl;
+  }
+
+  .broadcast-panel {
+    @apply rounded-2xl border border-white/10 bg-gradient-to-b from-stadium-850/90 to-stadium-950/90 backdrop-blur-xl shadow-2xl;
   }
 
   .glass-panel-hover {
-    @apply glass-panel transition duration-200 hover:border-emerald-400/30 hover:bg-stadium-850/80;
+    @apply glass-panel transition duration-200 hover:border-emerald-400/35 hover:bg-stadium-850/85 hover:shadow-glow-sm;
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-stadium-950 shadow-glow-sm transition hover:bg-emerald-400 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-400 px-5 py-2.5 text-sm font-bold text-stadium-950 shadow-glow-sm transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-secondary {

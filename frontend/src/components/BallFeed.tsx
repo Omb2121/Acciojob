@@ -1,3 +1,4 @@
+import { motion } from 'framer-motion';
 import { Sparkles, Loader2 } from 'lucide-react';
 import type { BallRecord } from '../types';
 
@@ -41,10 +42,24 @@ export function BallFeed({ balls, maxItems = 40 }: { balls: BallRecord[]; maxIte
 
   return (
     <div className="space-y-3" role="feed" aria-label="Ball by ball commentary">
-      {list.map((b) => (
-        <article
+      {list.map((b) => {
+        const edgeClass =
+          b.eventType === 'six'
+            ? 'border-l-2 border-l-emerald-400 shadow-glow-sm'
+            : b.eventType === 'four'
+            ? 'border-l-2 border-l-cyan-400'
+            : b.eventType === 'wicket'
+            ? 'border-l-2 border-l-rose-400'
+            : '';
+
+        return (
+        <motion.article
           key={b.seq}
-          className="glass-panel animate-ball-in p-4 transition hover:border-white/20"
+          layout
+          initial={{ opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+          className={`broadcast-panel p-4 transition hover:border-white/20 ${edgeClass}`}
         >
           <div className="flex items-start gap-3.5">
             <div className="flex flex-col items-center gap-1 shrink-0">
@@ -97,8 +112,9 @@ export function BallFeed({ balls, maxItems = 40 }: { balls: BallRecord[]; maxIte
               </div>
             </div>
           </div>
-        </article>
-      ))}
+        </motion.article>
+        );
+      })}
     </div>
   );
 }

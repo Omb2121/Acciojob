@@ -93,27 +93,42 @@ export function ChatPage() {
           ) : (
             chatMessages.map((m) => {
               const mine = user?.id === m.userId;
+              const initials = m.username.slice(0, 2).toUpperCase();
               return (
-                <div key={m.id} className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
-                  <div className="mb-1 flex items-center gap-1.5 text-[11px] text-slate-400">
-                    <span className="font-semibold text-slate-200">{m.username}</span>
-                    {m.role === 'admin' && (
-                      <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-bold uppercase text-amber-300">
-                        Admin
-                      </span>
-                    )}
-                    <span className="stat-mono text-[10px] text-slate-500">
-                      {new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-                    </span>
-                  </div>
+                <div key={m.id} className={`flex items-end gap-2.5 ${mine ? 'flex-row-reverse' : 'flex-row'}`}>
                   <div
-                    className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
-                      mine
-                        ? 'bg-emerald-500/20 border border-emerald-400/35 text-emerald-50'
-                        : 'bg-stadium-950/75 border border-white/10 text-slate-100'
+                    aria-hidden="true"
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-[11px] font-bold ${
+                      m.role === 'admin'
+                        ? 'border-amber-400/50 bg-amber-500/20 text-amber-200'
+                        : mine
+                        ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-200'
+                        : 'border-cyan-400/35 bg-cyan-500/15 text-cyan-200'
                     }`}
                   >
-                    {m.text}
+                    {initials}
+                  </div>
+                  <div className={`flex flex-col max-w-[78%] ${mine ? 'items-end' : 'items-start'}`}>
+                    <div className="mb-1 flex items-center gap-1.5 text-[11px] text-slate-400">
+                      <span className="font-semibold text-slate-200">{m.username}</span>
+                      {m.role === 'admin' && (
+                        <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-bold uppercase text-amber-300">
+                          Admin
+                        </span>
+                      )}
+                      <span className="stat-mono text-[10px] text-slate-400">
+                        {new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                      </span>
+                    </div>
+                    <div
+                      className={`rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
+                        mine
+                          ? 'bg-emerald-500/20 border border-emerald-400/40 text-emerald-50'
+                          : 'bg-stadium-950/80 border border-white/10 text-slate-100'
+                      }`}
+                    >
+                      {m.text}
+                    </div>
                   </div>
                 </div>
               );

@@ -1,4 +1,5 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { AnimatePresence, motion, MotionConfig } from 'framer-motion';
 import { AuthProvider } from './context/AuthContext';
 import { MatchProvider } from './context/MatchContext';
 import { Layout } from './components/Layout';
@@ -12,33 +13,52 @@ import { AskPage } from './pages/AskPage';
 import { WhatIfLabPage } from './pages/WhatIfLabPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
 
+function AnimatedRoutes() {
+  const location = useLocation();
+  return (
+    <AnimatePresence mode="wait">
+      <motion.div
+        key={location.pathname}
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: -6 }}
+        transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+      >
+        <Routes location={location}>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/auth" element={<AuthPage />} />
+          <Route path="/live" element={<LiveMatchPage />} />
+          <Route path="/predictions" element={<PredictionsPage />} />
+          <Route path="/chat" element={<ChatPage />} />
+          <Route path="/ask" element={<AskPage />} />
+          <Route path="/what-if" element={<WhatIfLabPage />} />
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute requiredRole="admin">
+                <AdminDashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </motion.div>
+    </AnimatePresence>
+  );
+}
+
 export default function App() {
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <MatchProvider matchId="demo">
-          <Layout>
-            <Routes>
-              <Route path="/" element={<LandingPage />} />
-              <Route path="/auth" element={<AuthPage />} />
-              <Route path="/live" element={<LiveMatchPage />} />
-              <Route path="/predictions" element={<PredictionsPage />} />
-              <Route path="/chat" element={<ChatPage />} />
-              <Route path="/ask" element={<AskPage />} />
-              <Route path="/what-if" element={<WhatIfLabPage />} />
-              <Route
-                path="/admin"
-                element={
-                  <ProtectedRoute requiredRole="admin">
-                    <AdminDashboardPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          </Layout>
-        </MatchProvider>
-      </AuthProvider>
-    </BrowserRouter>
+    <MotionConfig reducedMotion="user">
+      <BrowserRouter>
+        <AuthProvider>
+          <MatchProvider matchId="demo">
+            <Layout>
+              <AnimatedRoutes />
+            </Layout>
+          </MatchProvider>
+        </AuthProvider>
+      </BrowserRouter>
+    </MotionConfig>
   );
 }

@@ -14,6 +14,7 @@ import {
 import { useMatch } from '../context/MatchContext';
 import { ErrorBanner, LoadingState } from '../components/StatusStates';
 import { ScoreboardHero } from '../components/ScoreboardHero';
+import { MatchPulsePanel } from '../components/MatchPulsePanel';
 
 export function LandingPage() {
   const { match, balls, leaderboard, loading, error, aiConfigured, dbMode, refreshMatch } = useMatch();
@@ -111,7 +112,10 @@ export function LandingPage() {
       {loading && !match ? (
         <LoadingState label="Connecting to demo match feed..." />
       ) : match ? (
-        <ScoreboardHero match={match} balls={balls} />
+        <div className="space-y-5">
+          <ScoreboardHero match={match} balls={balls} />
+          <MatchPulsePanel match={match} balls={balls} />
+        </div>
       ) : null}
 
       {/* Module cards */}

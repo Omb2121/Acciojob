@@ -4,6 +4,9 @@ import { useMatch } from '../context/MatchContext';
 import { ScoreboardHero } from '../components/ScoreboardHero';
 import { BallFeed } from '../components/BallFeed';
 import { OverWormChart } from '../components/OverWormChart';
+import { CricketField2D } from '../components/CricketField2D';
+import { MatchPulsePanel } from '../components/MatchPulsePanel';
+import { MomentumBarsChart } from '../components/MomentumBarsChart';
 import { ConnectionBadge, ErrorBanner, LoadingState } from '../components/StatusStates';
 
 export function LiveMatchPage() {
@@ -62,40 +65,13 @@ export function LiveMatchPage() {
       </div>
 
       {tab === 'commentary' && (
-        <div className="grid gap-6 lg:grid-cols-3">
-          <div className="lg:col-span-2">
-            <BallFeed balls={balls} maxItems={50} />
+        <div className="grid gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-5 space-y-5">
+            {match && <CricketField2D match={match} balls={balls} />}
+            {match && <MatchPulsePanel match={match} balls={balls} />}
           </div>
-          <div className="space-y-4">
-            <OverWormChart
-              overRuns={match?.activeInnings?.overRuns || []}
-              target={match?.activeInnings?.target}
-            />
-            {match?.activeInnings && (
-              <div className="glass-panel p-5 space-y-3">
-                <h3 className="font-display text-sm font-semibold text-white">Runs Per Over</h3>
-                <div className="grid grid-cols-5 gap-2">
-                  {(match.activeInnings.overRuns || []).map((r, i) => (
-                    <div
-                      key={i}
-                      className={`rounded-xl border px-2 py-2 text-center ${
-                        r >= 11
-                          ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300'
-                          : r >= 6
-                          ? 'border-sky-400/30 bg-sky-500/10 text-sky-300'
-                          : 'border-white/10 bg-white/5 text-slate-300'
-                      }`}
-                    >
-                      <span className="block text-[10px] text-slate-400">Ov {i + 1}</span>
-                      <span className="stat-mono text-sm font-bold">{r}</span>
-                    </div>
-                  ))}
-                  {match.activeInnings.overRuns.length === 0 && (
-                    <p className="col-span-5 text-xs text-slate-500">No overs started yet.</p>
-                  )}
-                </div>
-              </div>
-            )}
+          <div className="lg:col-span-7 space-y-5">
+            <BallFeed balls={balls} maxItems={50} />
           </div>
         </div>
       )}
@@ -190,15 +166,26 @@ export function LiveMatchPage() {
       )}
 
       {tab === 'worm' && (
-        <div className="grid gap-6 lg:grid-cols-2">
-          {match?.innings?.map((inn) => (
-            <OverWormChart
-              key={inn.number}
-              overRuns={inn.overRuns}
-              target={inn.target}
-              title={`Innings ${inn.number} — ${inn.battingTeam} Worm`}
-            />
-          ))}
+        <div className="space-y-6">
+          <div className="grid gap-6 lg:grid-cols-2">
+            {match?.innings?.map((inn) => (
+              <MomentumBarsChart
+                key={`mom-${inn.number}`}
+                overRuns={inn.overRuns}
+                title={`Innings ${inn.number} — ${inn.battingTeam} Momentum`}
+              />
+            ))}
+          </div>
+          <div className="grid gap-6 lg:grid-cols-2">
+            {match?.innings?.map((inn) => (
+              <OverWormChart
+                key={inn.number}
+                overRuns={inn.overRuns}
+                target={inn.target}
+                title={`Innings ${inn.number} — ${inn.battingTeam} Run Worm`}
+              />
+            ))}
+          </div>
         </div>
       )}
     </div>

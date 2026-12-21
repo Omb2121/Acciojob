@@ -1,3 +1,4 @@
+import { motion, AnimatePresence } from 'framer-motion';
 import { Crosshair, Flame, Target, TrendingUp } from 'lucide-react';
 import type { BallRecord, MatchSummary } from '../types';
 
@@ -38,16 +39,45 @@ export function ScoreboardHero({ match, balls }: { match: MatchSummary; balls: B
     .slice(0, 12)
     .reverse();
 
+  const latestBall = recentBalls[recentBalls.length - 1] || null;
+  const flashBanner =
+    latestBall && (latestBall.eventType === 'four' || latestBall.eventType === 'six' || latestBall.eventType === 'wicket')
+      ? latestBall.eventType
+      : null;
+
   const otherInn = match.innings.find((i) => i.number !== inn.number);
 
   return (
     <section
       aria-label="Live scoreboard"
-      className="relative overflow-hidden rounded-3xl border border-emerald-500/25 bg-gradient-to-br from-stadium-900 via-stadium-900/95 to-emerald-950/40 p-5 sm:p-7 shadow-2xl stadium-grid"
+      className="relative overflow-hidden rounded-3xl border border-emerald-500/25 bg-gradient-to-br from-[#071326] via-stadium-900/95 to-emerald-950/45 p-5 sm:p-7 shadow-2xl stadium-grid"
     >
-      {/* Top broadcast emerald floodlight edge */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-emerald-400/80 to-transparent" />
-      <div className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-emerald-500/10 blur-3xl" />
+      {/* Top broadcast emerald-cyan floodlight edge */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-emerald-400/90 to-cyan-400/70" />
+      <div className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-emerald-500/12 blur-3xl" />
+      <div className="pointer-events-none absolute -left-20 -bottom-24 h-56 w-56 rounded-full bg-cyan-500/10 blur-3xl" />
+
+      {/* Live event flash badge for Four / Six / Wicket */}
+      <AnimatePresence mode="wait">
+        {flashBanner && latestBall && (
+          <motion.div
+            key={latestBall.seq}
+            initial={{ opacity: 0, x: 24, scale: 0.92 }}
+            animate={{ opacity: 1, x: 0, scale: 1 }}
+            exit={{ opacity: 0, x: 16 }}
+            transition={{ type: 'spring', stiffness: 320, damping: 22 }}
+            className={`absolute right-4 top-4 z-10 hidden sm:inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider shadow-lg ${
+              flashBanner === 'six'
+                ? 'border-emerald-400/70 bg-emerald-500/25 text-emerald-200 shadow-glow-sm'
+                : flashBanner === 'four'
+                ? 'border-cyan-400/70 bg-cyan-500/20 text-cyan-200'
+                : 'border-rose-400/70 bg-rose-500/25 text-rose-200'
+            }`}
+          >
+            {flashBanner === 'six' ? 'MAXIMUM • 6' : flashBanner === 'four' ? 'BOUNDARY • 4' : 'WICKET • OUT'}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Screen-reader live score announcement */}
       <span className="sr-only" aria-live="polite">
@@ -72,11 +102,17 @@ export function ScoreboardHero({ match, balls }: { match: MatchSummary; balls: B
             <h1 className="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
               {inn.battingTeam}
             </h1>
-            <span className="stat-mono text-5xl font-bold tracking-tight text-white sm:text-6xl">
+            <motion.span
+              key={`${inn.runs}-${inn.wickets}`}
+              initial={{ scale: 1.07, color: '#6ee7b7' }}
+              animate={{ scale: 1, color: '#ffffff' }}
+              transition={{ duration: 0.32, ease: 'easeOut' }}
+              className="stat-mono text-5xl font-bold tracking-tight text-white sm:text-6xl"
+            >
               {inn.runs}
               <span className="text-emerald-400">/</span>
               {inn.wickets}
-            </span>
+            </motion.span>
             <span className="stat-mono text-lg font-semibold text-slate-300 sm:text-xl">
               ({inn.overs} / {match.maxOvers}.0 ov)
             </span>

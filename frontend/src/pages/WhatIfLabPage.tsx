@@ -354,36 +354,68 @@ export function WhatIfLabPage() {
           )}
 
           {running && (
-            <div className="glass-panel flex items-center justify-center gap-3 p-14 text-sm text-emerald-300">
-              <Loader2 className="h-5 w-5 animate-spin" />
-              Reconstructing pre-ball state & running 2,000 paired Monte Carlo trials...
+            <div className="broadcast-panel p-10 space-y-4">
+              <div className="flex items-center justify-center gap-3 text-sm font-semibold text-emerald-300">
+                <Loader2 className="h-5 w-5 animate-spin" />
+                Reconstructing pre-ball state & running 2,000 paired Monte Carlo trials...
+              </div>
+              <div className="mx-auto max-w-md h-2 overflow-hidden rounded-full bg-white/10">
+                <div className="h-full w-2/3 rounded-full bg-gradient-to-r from-cyan-400 via-emerald-400 to-teal-300 skeleton-shimmer" />
+              </div>
+              <p className="text-center text-[11px] text-slate-400">
+                1,000 actual-branch sims + 1,000 hypothetical-branch sims (Common Random Numbers)
+              </p>
             </div>
           )}
 
           {result && !running && (
             <>
-              {/* Fork Summary Strip */}
+              {/* Visual Branching Split-Screen Timeline */}
               {result.forkedBall && (
-                <div className="glass-panel border-emerald-500/30 p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
-                  <div>
-                    <span className="text-[10px] uppercase tracking-wider text-emerald-400 font-semibold block">
-                      Reconstructed Fork Point ({result.forkedBall.replayedPriorBalls} prior balls replayed)
+                <div className="broadcast-panel border-emerald-500/30 p-5 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-cyan-300">
+                      <GitBranch className="h-3.5 w-3.5" />
+                      Counterfactual Branch Timeline ({result.forkedBall.replayedPriorBalls} prior balls replayed)
                     </span>
-                    <span className="font-semibold text-white">
-                      Ball #{result.forkedBall.seq} (Ov {result.forkedBall.overDisplay}): {result.forkedBall.bowler} → {result.forkedBall.batter}
-                    </span>
-                    <span className="ml-2 stat-mono text-slate-400">
-                      Before: {result.forkedBall.scoreBefore.runs}/{result.forkedBall.scoreBefore.wickets} ({result.forkedBall.scoreBefore.overs})
+                    <span className="stat-mono text-[11px] text-slate-300">
+                      Pre-Ball: {result.forkedBall.scoreBefore.runs}/{result.forkedBall.scoreBefore.wickets} ({result.forkedBall.scoreBefore.overs} ov) · Seed #{result.reproducibility?.seed}
                     </span>
                   </div>
-                  <div className="flex items-center gap-2 stat-mono">
-                    <span className="rounded-lg border border-sky-400/40 bg-sky-500/15 px-2.5 py-1 text-sky-200">
-                      Actual: {result.forkedBall.actualEventType.toUpperCase()} ({result.forkedBall.actualScoreAfter.runs}/{result.forkedBall.actualScoreAfter.wickets})
-                    </span>
-                    <span className="text-slate-500">→</span>
-                    <span className="rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-1 text-emerald-200">
-                      Hypothetical: {result.forkedBall.hypotheticalEventType.toUpperCase()} ({result.forkedBall.hypotheticalScoreAfter.runs}/{result.forkedBall.hypotheticalScoreAfter.wickets})
-                    </span>
+
+                  {/* Actual vs Alternative Split-Screen */}
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="rounded-2xl border border-cyan-400/35 bg-cyan-950/20 p-4 space-y-1.5">
+                      <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-cyan-300">
+                        <span>Actual Match Branch</span>
+                        <span className="stat-mono">1,000 Sims</span>
+                      </div>
+                      <div className="stat-mono text-lg font-bold text-white">
+                        {result.forkedBall.actualEventType.toUpperCase()} ({result.forkedBall.actualTotalRuns} runs)
+                      </div>
+                      <div className="text-xs text-slate-300">
+                        Post-ball: <strong className="stat-mono text-white">{result.forkedBall.actualScoreAfter.runs}/{result.forkedBall.actualScoreAfter.wickets}</strong> ({result.forkedBall.actualScoreAfter.overs} ov)
+                      </div>
+                      <div className="text-[11px] text-cyan-200 stat-mono">
+                        Median {result.baselineSummary.median} · Range {result.baselineSummary.p10}–{result.baselineSummary.p90}
+                      </div>
+                    </div>
+
+                    <div className="rounded-2xl border border-emerald-400/45 bg-emerald-950/25 p-4 space-y-1.5 shadow-glow-sm">
+                      <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+                        <span>Hypothetical Alternative</span>
+                        <span className="stat-mono">1,000 Sims</span>
+                      </div>
+                      <div className="stat-mono text-lg font-bold text-white">
+                        {result.forkedBall.hypotheticalEventType.toUpperCase()} ({result.forkedBall.hypotheticalTotalRuns} runs)
+                      </div>
+                      <div className="text-xs text-slate-300">
+                        Post-ball: <strong className="stat-mono text-emerald-200">{result.forkedBall.hypotheticalScoreAfter.runs}/{result.forkedBall.hypotheticalScoreAfter.wickets}</strong> ({result.forkedBall.hypotheticalScoreAfter.overs} ov)
+                      </div>
+                      <div className="text-[11px] text-emerald-200 stat-mono">
+                        Median {result.hypotheticalSummary.median} · Range {result.hypotheticalSummary.p10}–{result.hypotheticalSummary.p90}
+                      </div>
+                    </div>
                   </div>
                 </div>
               )}
