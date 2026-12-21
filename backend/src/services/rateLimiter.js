@@ -10,6 +10,13 @@ export class SlidingWindowRateLimiter {
 
   check(key, now = Date.now()) {
     const cutoff = now - this.windowMs;
+    if (this.buckets.size > 500) {
+      for (const [k, timestamps] of this.buckets.entries()) {
+        const fresh = timestamps.filter((ts) => ts > cutoff);
+        if (fresh.length === 0) this.buckets.delete(k);
+        else this.buckets.set(k, fresh);
+      }
+    }
     const prev = this.buckets.get(key) || [];
     const active = prev.filter((ts) => ts > cutoff);
 

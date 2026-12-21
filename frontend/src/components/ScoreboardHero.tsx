@@ -34,7 +34,7 @@ export function ScoreboardHero({ match, balls }: { match: MatchSummary; balls: B
   if (!inn) return null;
 
   const recentBalls = balls
-    .filter((b) => b.innings === inn.number)
+    .filter((b) => b.innings === inn.number && (b.seasonRound ?? match.seasonRound) === match.seasonRound)
     .slice(0, 12)
     .reverse();
 

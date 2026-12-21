@@ -455,9 +455,14 @@ export function applyDelivery(matchInput, delivery, seq) {
     timestamp: new Date(),
   };
 
+  // Check innings / match completion flags first so end-of-over swap only runs if innings continues
+  const maxLegalBalls = match.maxOvers * 6;
+  const allOut = inn.wickets >= 10;
+  const oversFinished = inn.legalBalls >= maxLegalBalls;
+  const targetChased = inn.number === 2 && inn.target !== null && inn.runs >= inn.target;
+
   // Detect end of over
   let completedOver = null;
-  const maxLegalBalls = match.maxOvers * 6;
   const endedByOver = isLegal && inn.legalBalls % 6 === 0;
   if (endedByOver) {
     completedOver = {
@@ -465,21 +470,19 @@ export function applyDelivery(matchInput, delivery, seq) {
       overNumber,
       runs: inn.overRuns[overNumber - 1],
     };
-    // Swap strike & rotate bowler at over completion (unless innings ended)
-    const tmp = inn.striker;
-    inn.striker = inn.nonStriker;
-    inn.nonStriker = tmp;
-    const nextBowl = pickNextBowler(bowlingTeamObj, inn.lastBowlerIndex);
-    inn.currentBowler = nextBowl.name;
-    inn.lastBowlerIndex = nextBowl.index;
+    if (!allOut && !oversFinished && !targetChased) {
+      const tmp = inn.striker;
+      inn.striker = inn.nonStriker;
+      inn.nonStriker = tmp;
+      const nextBowl = pickNextBowler(bowlingTeamObj, inn.lastBowlerIndex);
+      inn.currentBowler = nextBowl.name;
+      inn.lastBowlerIndex = nextBowl.index;
+    }
   }
 
-  // Check innings / match completion
+  // Apply innings / match completion transitions
   let inningsCompleted = false;
   let matchCompleted = false;
-  const allOut = inn.wickets >= 10;
-  const oversFinished = inn.legalBalls >= maxLegalBalls;
-  const targetChased = inn.number === 2 && inn.target !== null && inn.runs >= inn.target;
 
   if (allOut || oversFinished || targetChased) {
     inningsCompleted = true;

@@ -131,31 +131,35 @@ export async function recordSimulatedBall(matchId, { forcedEvent = null, skipAi 
 
     const summary = getMatchSummary(savedMatch);
 
-    // Settle predictions if an over just completed
-    let settledPredictions = [];
-    if (completedOver) {
-      settledPredictions = await settlePredictionsForOver({
-        matchId,
-        innings: completedOver.innings,
-        overNumber: completedOver.overNumber,
-        actualRuns: completedOver.runs,
-      });
-    }
-
-    // BROADCAST IMMEDIATELY — before AI commentary!
+    // BROADCAST IMMEDIATELY — before prediction settlement or AI commentary!
     wsHub.broadcastBall(matchId, savedBall, summary);
 
-    if (settledPredictions.length > 0) {
-      const leaderboard = await getLeaderboard(15);
-      wsHub.broadcastEvent(matchId, {
-        type: 'predictions_settled',
-        matchId,
-        innings: completedOver.innings,
-        overNumber: completedOver.overNumber,
-        actualRuns: completedOver.runs,
-        settledCount: settledPredictions.length,
-        leaderboard,
-      });
+    // Settle predictions if an over just completed (isolated so DB issues never block ball broadcast)
+    let settledPredictions = [];
+    if (completedOver) {
+      try {
+        settledPredictions = await settlePredictionsForOver({
+          matchId,
+          innings: completedOver.innings,
+          overNumber: completedOver.overNumber,
+          actualRuns: completedOver.runs,
+        });
+
+        if (settledPredictions.length > 0) {
+          const leaderboard = await getLeaderboard(15);
+          wsHub.broadcastEvent(matchId, {
+            type: 'predictions_settled',
+            matchId,
+            innings: completedOver.innings,
+            overNumber: completedOver.overNumber,
+            actualRuns: completedOver.runs,
+            settledCount: settledPredictions.length,
+            leaderboard,
+          });
+        }
+      } catch (err) {
+        console.error(`[ballService] Failed to settle predictions for ${matchId} ov ${completedOver.overNumber}:`, err.message);
+      }
     }
 
     // ASYNCHRONOUS AI COMMENTARY (fire-and-forget, never delays live feed)
@@ -187,6 +191,14 @@ export async function recordSimulatedBall(matchId, { forcedEvent = null, skipAi 
               { seq: savedBall.seq },
               { $set: { aiStatus: 'failed' } }
             ).catch(() => {});
+            wsHub.broadcastEvent(matchId, {
+              type: 'commentary_update',
+              matchId,
+              seq: savedBall.seq,
+              commentary: '',
+              commentarySource: 'fallback',
+              aiStatus: 'failed',
+            });
           });
       });
     }

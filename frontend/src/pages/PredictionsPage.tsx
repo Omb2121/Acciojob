@@ -202,7 +202,11 @@ export function PredictionsPage() {
                 )}
 
                 <button type="submit" disabled={submitting || selectableOvers.length === 0} className="btn-primary w-full sm:w-auto">
-                  {submitting ? 'Submitting...' : `Lock Prediction: Over ${selectedOver} (${selectedBucket})`}
+                  {selectableOvers.length === 0
+                    ? 'All Overs Locked'
+                    : submitting
+                    ? 'Submitting...'
+                    : `Lock Prediction: Over ${selectedOver} (${selectedBucket})`}
                 </button>
               </form>
             )}

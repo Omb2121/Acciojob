@@ -67,7 +67,8 @@ export function WhatIfLabPage() {
     .slice(0, 30);
 
   useEffect(() => {
-    if (selectedSeq === null && currentRoundBalls.length > 0) {
+    const valid = currentRoundBalls.some((b) => b.seq === selectedSeq);
+    if ((!selectedSeq || !valid) && currentRoundBalls.length > 0) {
       setSelectedSeq(currentRoundBalls[0].seq);
     }
   }, [selectedSeq, currentRoundBalls]);

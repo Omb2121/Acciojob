@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import mongoose from 'mongoose';
 import { getEnv } from './config/env.js';
 import { getDbMode } from './config/db.js';
 import { isAiConfigured } from './services/aiService.js';
@@ -38,7 +39,9 @@ export function createApp() {
         if (!env.isProd && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
           return callback(null, true);
         }
-        return callback(new Error(`CORS blocked for origin: ${origin}`));
+        const corsErr = new Error(`CORS blocked for origin: ${origin}`);
+        corsErr.statusCode = 403;
+        return callback(corsErr);
       },
       credentials: true,
     })
@@ -47,17 +50,21 @@ export function createApp() {
   app.use(express.json({ limit: '1mb' }));
 
   app.get('/api/health', async (_req, res) => {
+    const dbConnected = mongoose.connection.readyState === 1;
     let globalSeq = 0;
-    try {
-      globalSeq = await getCurrentGlobalSeq();
-    } catch {
-      globalSeq = 0;
+    if (dbConnected) {
+      try {
+        globalSeq = await getCurrentGlobalSeq();
+      } catch {
+        globalSeq = 0;
+      }
     }
     res.json({
       status: 'ok',
       service: 'krikbuzz-live-backend',
       timestamp: new Date().toISOString(),
       dbMode: getDbMode(),
+      dbConnected,
       aiConfigured: isAiConfigured(),
       globalSeq,
       simulator: demoSimulator.getStatus(),

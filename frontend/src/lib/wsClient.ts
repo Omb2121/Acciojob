@@ -90,6 +90,7 @@ export class CricketWsClient {
     };
 
     socket.onclose = () => {
+      if (this.ws !== socket) return; // ignore stale socket closed during manual reconnect
       this._stopPing();
       if (this.closedManually) {
         this.callbacks.onStatus('offline', { lastSeq: this.lastSeq });

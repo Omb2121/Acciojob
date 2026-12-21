@@ -51,7 +51,10 @@ export async function computeMatchFacts(matchId) {
 
   const balls = await Ball.find({ matchId }).sort({ seq: 1 }).lean();
   const activeInn = match.innings[match.currentInnings - 1] || match.innings[0];
-  const innBalls = balls.filter((b) => b.innings === activeInn.number);
+  const currentCycle = match.seasonRound ?? 1;
+  // Filter to the current round/cycle so prior demo rounds never pollute live stats
+  const cycleBalls = balls.filter((b) => (b.cycle ?? b.seasonRound ?? currentCycle) === currentCycle);
+  const innBalls = cycleBalls.filter((b) => b.innings === activeInn.number);
 
   // Recompute directly from persisted Ball records to guarantee database truth
   const computedRuns = innBalls.reduce((sum, b) => sum + (b.totalRuns || 0), 0);

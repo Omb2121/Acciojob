@@ -11,6 +11,7 @@ import { rolloverCompletedDemoMatch } from '../services/ballService.js';
 import { getCurrentGlobalSeq } from '../services/sequenceService.js';
 import { wsHub } from '../services/wsHub.js';
 import { getDbMode } from '../config/db.js';
+import { getEnv } from '../config/env.js';
 import { isAiConfigured } from '../services/aiService.js';
 
 const router = Router();
@@ -57,7 +58,7 @@ router.post('/simulator/toggle', async (req, res, next) => {
     const parsed = toggleSchema.parse(req.body);
     if (parsed.action === 'start') {
       const status = demoSimulator.start({
-        matchId: 'demo',
+        matchId: getEnv().demoMatchId,
         intervalMs: parsed.intervalMs || demoSimulator.intervalMs,
       });
       return res.json({ simulator: status });

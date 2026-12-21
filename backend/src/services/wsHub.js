@@ -113,14 +113,15 @@ export class CricketWsHub {
       }
     });
 
-    // STEP 2 & 3: Replay persisted balls strictly > since in ascending seq order
+    // STEP 2 & 3: Replay persisted balls strictly > since in ascending seq order (bounded window)
     try {
-      const missedBalls = await Ball.find({
+      const replayQuery = Ball.find({
         matchId,
         seq: { $gt: since },
-      })
-        .sort({ seq: 1 })
-        .lean();
+      }).sort({ seq: 1 });
+      const missedBalls = typeof replayQuery.limit === 'function'
+        ? await replayQuery.limit(1000).lean()
+        : await replayQuery.lean();
 
       if (ws.readyState !== WebSocket.OPEN) return;
 
