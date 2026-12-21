@@ -3,8 +3,22 @@ import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { User } from '../models/User.js';
 import { requireAuth, signAuthToken } from '../middleware/auth.js';
+import { authRateLimiter } from '../services/rateLimiter.js';
 
 const router = Router();
+
+function limitAuthByIp(req, res, next) {
+  const key = req.ip || req.socket?.remoteAddress || 'unknown';
+  const result = authRateLimiter.check(key);
+  if (!result.allowed) {
+    res.set('Retry-After', String(Math.ceil(result.retryAfterMs / 1000)));
+    return res.status(429).json({
+      error: 'Too many authentication attempts. Please wait a moment and try again.',
+      code: 'AUTH_RATE_LIMITED',
+    });
+  }
+  return next();
+}
 
 const signupSchema = z.object({
   username: z.string().trim().min(2).max(32),
@@ -19,7 +33,7 @@ const loginSchema = z.object({
   password: z.string().min(1),
 });
 
-router.post('/signup', async (req, res, next) => {
+router.post('/signup', limitAuthByIp, async (req, res, next) => {
   try {
     const parsed = signupSchema.parse(req.body);
     const email = parsed.email.toLowerCase();
@@ -65,7 +79,7 @@ router.post('/signup', async (req, res, next) => {
   }
 });
 
-router.post('/login', async (req, res, next) => {
+router.post('/login', limitAuthByIp, async (req, res, next) => {
   try {
     const parsed = loginSchema.parse(req.body);
     const email = parsed.email.toLowerCase();

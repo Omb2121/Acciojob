@@ -58,3 +58,9 @@ export const chatRateLimiter = new SlidingWindowRateLimiter({
   maxRequests: 5,
   windowMs: 10_000,
 });
+
+// Brute-force protection for public auth routes (per IP)
+export const authRateLimiter = new SlidingWindowRateLimiter({
+  maxRequests: 30,
+  windowMs: 60_000,
+});

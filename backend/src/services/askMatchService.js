@@ -205,6 +205,40 @@ function findBatterInQuestion(question, allBatters) {
   return null;
 }
 
+function extractUnknownNamedPlayer(question, facts) {
+  const patterns = [
+    /how many runs (?:did|has) ([A-Za-z. ]{3,32}?) (?:score|scored|make|made)/i,
+    /how many wickets (?:did|has) ([A-Za-z. ]{3,32}?) (?:take|taken|get|got)/i,
+    /stats? (?:for|of) ([A-Za-z. ]{3,32}?)(?:\?|$)/i,
+  ];
+  let candidate = null;
+  for (const rx of patterns) {
+    const m = String(question || '').match(rx);
+    if (m?.[1]) {
+      candidate = m[1].trim();
+      break;
+    }
+  }
+  if (!candidate) return null;
+  const cLower = candidate.toLowerCase();
+  const knownNames = [
+    ...(facts.allBatters || []).map((b) => b.name),
+    ...(facts.allBowlers || []).map((b) => b.name),
+    facts.battingTeam,
+    facts.bowlingTeam,
+  ]
+    .filter(Boolean)
+    .map((n) => n.toLowerCase());
+
+  const matchedKnown = knownNames.some((n) => {
+    const last = n.split(' ').pop();
+    return n === cLower || n.includes(cLower) || cLower.includes(n) || (last && last.length >= 4 && cLower.includes(last));
+  });
+  if (matchedKnown) return null;
+  if (/^(the|this|our|their|ind|aus|india|australia|team)$/i.test(cLower)) return null;
+  return candidate;
+}
+
 function buildDeterministicFactAnswer(question, facts) {
   const q = question.toLowerCase();
 
@@ -303,6 +337,21 @@ export async function askTheMatch({ matchId, question }) {
       answer: `Match "${matchId}" was not found in the database.`,
       source: 'guardrail',
       facts: null,
+      citations: [],
+    };
+  }
+
+  const unknownPlayer = extractUnknownNamedPlayer(question, facts);
+  if (unknownPlayer) {
+    return {
+      matchId,
+      question,
+      supported: false,
+      refused: true,
+      answer: `${unknownPlayer} does not appear in this match's stored MongoDB scorecard. I will not fabricate player statistics.`,
+      source: 'guardrail',
+      facts: null,
+      evidence: null,
       citations: [],
     };
   }

@@ -113,15 +113,22 @@ export class CricketWsHub {
       }
     });
 
-    // STEP 2 & 3: Replay persisted balls strictly > since in ascending seq order (bounded window)
+    // STEP 2 & 3: Replay persisted balls strictly > since in ascending seq order (bounded window).
+    // On initial join (since === 0), take the LATEST 1,000 balls and reverse to ascending so there is
+    // never a gap between the replay high-water mark and the live edge on long-running matches.
     try {
-      const replayQuery = Ball.find({
-        matchId,
-        seq: { $gt: since },
-      }).sort({ seq: 1 });
-      const missedBalls = typeof replayQuery.limit === 'function'
-        ? await replayQuery.limit(1000).lean()
-        : await replayQuery.lean();
+      let missedBalls;
+      if (since === 0) {
+        const latestQuery = Ball.find({ matchId }).sort({ seq: -1 });
+        const hasLimit = typeof latestQuery.limit === 'function';
+        const rows = hasLimit ? await latestQuery.limit(1000).lean() : await latestQuery.lean();
+        missedBalls = rows.slice().sort((a, b) => a.seq - b.seq);
+      } else {
+        const catchupQuery = Ball.find({ matchId, seq: { $gt: since } }).sort({ seq: 1 });
+        missedBalls = typeof catchupQuery.limit === 'function'
+          ? await catchupQuery.limit(1000).lean()
+          : await catchupQuery.lean();
+      }
 
       if (ws.readyState !== WebSocket.OPEN) return;
 
