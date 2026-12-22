@@ -23,14 +23,94 @@ import {
 } from '../components/RechartsAnalytics';
 import { ConnectionBadge, ErrorBanner, LoadingState } from '../components/StatusStates';
 
+import type { BallRecord, MatchSummary } from '../types';
+
+/**
+ * Reconstructs a synchronized historical MatchSummary snapshot up to `replayBall`
+ * so ScoreboardHero, BallFeed, and CricketField2D all show the EXACT same selected ball state.
+ */
+function buildReplayMatchSnapshot(liveMatch: MatchSummary, replayBall: BallRecord, ballsUpToReplay: BallRecord[]): MatchSummary {
+  const innBalls = ballsUpToReplay.filter(
+    (b) => b.innings === replayBall.innings && (b.seasonRound ?? liveMatch.seasonRound) === (replayBall.seasonRound ?? liveMatch.seasonRound)
+  );
+
+  let fours = 0;
+  let sixes = 0;
+  let wides = 0;
+  let noBalls = 0;
+  let byes = 0;
+  let legByes = 0;
+  const overRuns: number[] = [];
+
+  for (const b of innBalls) {
+    if (b.eventType === 'four') fours += 1;
+    if (b.eventType === 'six') sixes += 1;
+    if (b.extraType === 'wide') wides += b.extraRuns;
+    if (b.extraType === 'noball') noBalls += b.extraRuns;
+    if (b.extraType === 'bye') byes += b.extraRuns;
+    if (b.extraType === 'legbye') legByes += b.extraRuns;
+    const ovIdx = Math.max(0, (b.overNumber || 1) - 1);
+    while (overRuns.length <= ovIdx) overRuns.push(0);
+    overRuns[ovIdx] += b.totalRuns;
+  }
+
+  const legalBalls = replayBall.scoreSnapshot.legalBalls;
+  const maxLegalBalls = liveMatch.maxOvers * 6;
+  const completedOvers = Math.floor(legalBalls / 6);
+  const ballsInCurrentOver = legalBalls % 6;
+  const projectedScore = legalBalls > 0 ? Math.round((replayBall.scoreSnapshot.runs / legalBalls) * maxLegalBalls) : 0;
+
+  return {
+    ...liveMatch,
+    lastSeq: replayBall.seq,
+    currentInnings: replayBall.innings,
+    activeInnings: liveMatch.activeInnings
+      ? {
+          ...liveMatch.activeInnings,
+          number: replayBall.innings,
+          battingTeam: replayBall.battingTeam,
+          bowlingTeam: replayBall.bowlingTeam,
+          runs: replayBall.scoreSnapshot.runs,
+          wickets: replayBall.scoreSnapshot.wickets,
+          legalBalls,
+          overs: replayBall.scoreSnapshot.overs,
+          runRate: replayBall.scoreSnapshot.runRate,
+          target: replayBall.scoreSnapshot.target,
+          fours,
+          sixes,
+          extras: {
+            total: wides + noBalls + byes + legByes,
+            wides,
+            noBalls,
+            byes,
+            legByes,
+          },
+          striker: replayBall.striker,
+          nonStriker: replayBall.nonStriker,
+          currentBowler: replayBall.bowler,
+          overRuns,
+          completedOvers,
+          ballsInCurrentOver,
+          currentOverNumber: completedOvers + 1,
+          ballsRemaining: Math.max(0, maxLegalBalls - legalBalls),
+          projectedScore,
+        }
+      : null,
+  };
+}
+
 export function LiveMatchPage() {
   const { match, scorecard, intelligence, balls, wsStatus, wsMeta, lastSeq, loading, error, refreshMatch, reconnectWs } = useMatch();
   const [tab, setTab] = useState<'commentary' | 'scorecard' | 'worm'>('commentary');
   const [feedMode, setFeedMode] = useState<'live' | 'replay'>('live');
   const [replaySeq, setReplaySeq] = useState<number | null>(null);
 
-  // Ordered ascending list of stored deliveries for synchronized historical scrubbing
-  const orderedBallsAsc = useMemo(() => balls.slice().sort((a, b) => a.seq - b.seq), [balls]);
+  // Deduplicated ordered ascending list of stored deliveries for synchronized historical scrubbing
+  const orderedBallsAsc = useMemo(() => {
+    const map = new Map<number, BallRecord>();
+    for (const b of balls) map.set(b.seq, b);
+    return Array.from(map.values()).sort((a, b) => a.seq - b.seq);
+  }, [balls]);
   const replayIndex = useMemo(() => {
     if (feedMode !== 'replay' || orderedBallsAsc.length === 0) return -1;
     if (replaySeq === null) return orderedBallsAsc.length - 1;
@@ -39,12 +119,18 @@ export function LiveMatchPage() {
   }, [feedMode, orderedBallsAsc, replaySeq]);
 
   const replayBall = feedMode === 'replay' && replayIndex >= 0 ? orderedBallsAsc[replayIndex] : null;
-  const displayBallsDesc = useMemo(() => {
-    if (feedMode === 'replay' && replayIndex >= 0) {
-      return orderedBallsAsc.slice(0, replayIndex + 1).reverse();
+  const replayBallsAsc = useMemo(
+    () => (feedMode === 'replay' && replayIndex >= 0 ? orderedBallsAsc.slice(0, replayIndex + 1) : orderedBallsAsc),
+    [feedMode, replayIndex, orderedBallsAsc]
+  );
+  const displayBallsDesc = useMemo(() => replayBallsAsc.slice().reverse(), [replayBallsAsc]);
+
+  const effectiveMatch = useMemo(() => {
+    if (feedMode === 'replay' && match && replayBall) {
+      return buildReplayMatchSnapshot(match, replayBall, replayBallsAsc);
     }
-    return balls;
-  }, [feedMode, replayIndex, orderedBallsAsc, balls]);
+    return match;
+  }, [feedMode, match, replayBall, replayBallsAsc]);
 
   const jumpToReplay = () => {
     if (orderedBallsAsc.length === 0) return;
@@ -191,7 +277,14 @@ export function LiveMatchPage() {
         )}
       </AnimatePresence>
 
-      {match && <ScoreboardHero match={match} balls={displayBallsDesc} />}
+      {effectiveMatch && (
+        <ScoreboardHero
+          match={effectiveMatch}
+          balls={displayBallsDesc}
+          suppressCelebrations={feedMode === 'replay'}
+          isReplay={feedMode === 'replay'}
+        />
+      )}
 
       {/* Tab switcher with sliding active pill */}
       <div
@@ -241,17 +334,18 @@ export function LiveMatchPage() {
             className="grid gap-6 lg:grid-cols-12"
           >
             <div className="lg:col-span-5 space-y-5">
-              {match && (
+              {effectiveMatch && (
                 <CricketField2D
-                  match={match}
+                  match={effectiveMatch}
                   balls={displayBallsDesc}
+                  scorecard={scorecard}
                   selectedBallOverride={replayBall}
                 />
               )}
-              {match && <MatchPulsePanel match={match} balls={displayBallsDesc} />}
+              {effectiveMatch && <MatchPulsePanel match={effectiveMatch} balls={displayBallsDesc} />}
             </div>
             <div className="lg:col-span-7 space-y-5">
-              <BallFeed balls={displayBallsDesc} maxItems={50} />
+              <BallFeed balls={displayBallsDesc} maxItems={50} highlightSeq={replayBall?.seq ?? null} />
             </div>
           </motion.div>
         )}

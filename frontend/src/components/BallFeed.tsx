@@ -1,5 +1,6 @@
+import { useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Sparkles, Loader2 } from 'lucide-react';
+import { ArrowUp, ChevronDown, Loader2, Sparkles } from 'lucide-react';
 import type { BallRecord } from '../types';
 
 function badgeStyle(eventType: BallRecord['eventType']) {
@@ -29,8 +30,25 @@ function outcomeToken(b: BallRecord) {
   return String(b.totalRuns);
 }
 
-export function BallFeed({ balls, maxItems = 40 }: { balls: BallRecord[]; maxItems?: number }) {
+function deltaLabel(b: BallRecord) {
+  if (b.isWicket) return '+W';
+  if (b.totalRuns === 0) return '0';
+  return `+${b.totalRuns}`;
+}
+
+export function BallFeed({
+  balls,
+  maxItems = 40,
+  highlightSeq = null,
+}: {
+  balls: BallRecord[];
+  maxItems?: number;
+  highlightSeq?: number | null;
+}) {
   const prefersReduced = useReducedMotion();
+  const [expandedSeq, setExpandedSeq] = useState<number | null>(null);
+  const topRef = useRef<HTMLDivElement | null>(null);
+
   const list = balls.slice(0, maxItems);
 
   if (list.length === 0) {
@@ -43,17 +61,37 @@ export function BallFeed({ balls, maxItems = 40 }: { balls: BallRecord[]; maxIte
 
   return (
     <div className="space-y-3" role="feed" aria-label="Ball by ball commentary">
+      <div ref={topRef} className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+          Commentary Feed ({list.length} shown · Latest first)
+        </span>
+        {list.length > 4 && (
+          <button
+            type="button"
+            onClick={() => topRef.current?.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'start' })}
+            className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 transition hover:border-emerald-400/40"
+          >
+            <ArrowUp className="h-3 w-3" />
+            Latest #{list[0].seq}
+          </button>
+        )}
+      </div>
+
       <AnimatePresence initial={false}>
         {list.map((b, idx) => {
           const isHighImpact = b.eventType === 'six' || b.eventType === 'four' || b.eventType === 'wicket';
-          const edgeClass =
-            b.eventType === 'six'
-              ? 'border-l-2 border-l-emerald-400 shadow-glow-sm'
-              : b.eventType === 'four'
-              ? 'border-l-2 border-l-cyan-400'
-              : b.eventType === 'wicket'
-              ? 'border-l-2 border-l-rose-400'
-              : '';
+          const isExpanded = expandedSeq === b.seq;
+          const isHighlighted = highlightSeq === b.seq;
+
+          const edgeClass = isHighlighted
+            ? 'border-amber-400/65 ring-1 ring-amber-400/35'
+            : b.eventType === 'six'
+            ? 'border-l-2 border-l-emerald-400 shadow-glow-sm'
+            : b.eventType === 'four'
+            ? 'border-l-2 border-l-cyan-400'
+            : b.eventType === 'wicket'
+            ? 'border-l-2 border-l-rose-400'
+            : '';
 
           return (
             <motion.article
@@ -90,10 +128,10 @@ export function BallFeed({ balls, maxItems = 40 }: { balls: BallRecord[]; maxIte
                 />
               )}
 
-              <div className="relative flex items-start gap-3.5">
+              <div className="relative flex items-start gap-3">
                 <div className="flex flex-col items-center gap-1 shrink-0">
                   <motion.span
-                    initial={prefersReduced || !isHighImpact ? false : { scale: 0.72, rotate: b.eventType === 'wicket' ? -8 : 0 }}
+                    initial={prefersReduced || !isHighImpact || idx > 0 ? false : { scale: 0.72, rotate: b.eventType === 'wicket' ? -8 : 0 }}
                     animate={{ scale: 1, rotate: 0 }}
                     transition={{ type: 'spring', stiffness: 420, damping: 18 }}
                     className={`stat-mono flex h-11 w-11 items-center justify-center rounded-xl border text-sm font-bold ${badgeStyle(b.eventType)}`}
@@ -105,16 +143,29 @@ export function BallFeed({ balls, maxItems = 40 }: { balls: BallRecord[]; maxIte
 
                 <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 text-xs">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
                       <span className="stat-mono font-bold text-white">Ov {b.overDisplay}</span>
                       <span className="text-slate-500">•</span>
                       <span className="text-slate-300">
                         {b.bowler} to <strong className="text-white">{b.striker}</strong>
                       </span>
                     </div>
-                    <span className="stat-mono rounded-md bg-white/5 px-2 py-0.5 text-[11px] font-semibold text-slate-300">
-                      {b.scoreSnapshot.runs}/{b.scoreSnapshot.wickets}
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className={`stat-mono rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
+                          b.isWicket
+                            ? 'bg-rose-500/20 text-rose-300'
+                            : b.totalRuns >= 4
+                            ? 'bg-emerald-500/20 text-emerald-300'
+                            : 'bg-white/5 text-slate-400'
+                        }`}
+                      >
+                        {deltaLabel(b)}
+                      </span>
+                      <span className="stat-mono rounded-md bg-white/5 px-2 py-0.5 text-[11px] font-semibold text-slate-200">
+                        {b.scoreSnapshot.runs}/{b.scoreSnapshot.wickets}
+                      </span>
+                    </div>
                   </div>
 
                   <p className="text-sm font-medium text-slate-100">{b.summaryText}</p>
@@ -165,6 +216,56 @@ export function BallFeed({ balls, maxItems = 40 }: { balls: BallRecord[]; maxIte
                       )}
                     </AnimatePresence>
                   </div>
+
+                  {/* Expandable delivery telemetry details */}
+                  <button
+                    type="button"
+                    aria-expanded={isExpanded}
+                    onClick={() => setExpandedSeq((prev) => (prev === b.seq ? null : b.seq))}
+                    className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 transition hover:text-emerald-300 pt-0.5"
+                  >
+                    <ChevronDown className={`h-3 w-3 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
+                    {isExpanded ? 'Hide delivery metadata' : 'Delivery details'}
+                  </button>
+
+                  <AnimatePresence initial={false}>
+                    {isExpanded && (
+                      <motion.div
+                        key={`meta-${b.seq}`}
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.2 }}
+                        className="overflow-hidden"
+                      >
+                        <div className="mt-1 grid grid-cols-2 sm:grid-cols-4 gap-2 rounded-xl border border-white/10 bg-stadium-950/80 p-2.5 text-[10px]">
+                          <div>
+                            <span className="block text-slate-400">Seq / Inn</span>
+                            <span className="stat-mono font-bold text-white">#{b.seq} · I{b.innings}</span>
+                          </div>
+                          <div>
+                            <span className="block text-slate-400">Bat / Extras</span>
+                            <span className="stat-mono font-bold text-emerald-300">{b.batRuns} / {b.extraRuns} ({b.extraType})</span>
+                          </div>
+                          <div>
+                            <span className="block text-slate-400">Legal / CRR</span>
+                            <span className="stat-mono font-bold text-cyan-300">{b.isLegal ? 'Yes' : 'No'} · {b.scoreSnapshot.runRate.toFixed(2)}</span>
+                          </div>
+                          <div>
+                            <span className="block text-slate-400">Recorded</span>
+                            <span className="stat-mono font-bold text-slate-200">
+                              {new Date(b.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                            </span>
+                          </div>
+                          {b.isWicket && (
+                            <div className="col-span-2 sm:col-span-4 border-t border-white/10 pt-1.5 text-rose-300">
+                              Dismissal: <strong>{b.dismissedBatter || b.striker}</strong> ({b.wicketKind || 'out'})
+                            </div>
+                          )}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
               </div>
             </motion.article>

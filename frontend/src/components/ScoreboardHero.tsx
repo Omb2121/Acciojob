@@ -37,7 +37,17 @@ function chipLabel(b: BallRecord) {
   return String(b.batRuns);
 }
 
-export function ScoreboardHero({ match, balls }: { match: MatchSummary; balls: BallRecord[] }) {
+export function ScoreboardHero({
+  match,
+  balls,
+  suppressCelebrations = false,
+  isReplay = false,
+}: {
+  match: MatchSummary;
+  balls: BallRecord[];
+  suppressCelebrations?: boolean;
+  isReplay?: boolean;
+}) {
   const prefersReduced = useReducedMotion();
   const inn = match.activeInnings;
   const recentBalls = inn
@@ -48,12 +58,17 @@ export function ScoreboardHero({ match, balls }: { match: MatchSummary; balls: B
     : [];
 
   const latestBall = recentBalls[recentBalls.length - 1] || null;
-  const liveBurst = useBallImpactBurst(latestBall);
+  const rawBurst = useBallImpactBurst(latestBall);
+  // NEVER play live boundary/wicket celebrations when viewing historical replay events
+  const liveBurst = suppressCelebrations ? null : rawBurst;
 
   if (!inn) return null;
 
+  const isDotLive = !suppressCelebrations && latestBall?.eventType === 'dot';
   const flashBanner =
-    latestBall && (latestBall.eventType === 'four' || latestBall.eventType === 'six' || latestBall.eventType === 'wicket')
+    !suppressCelebrations &&
+    latestBall &&
+    (latestBall.eventType === 'four' || latestBall.eventType === 'six' || latestBall.eventType === 'wicket')
       ? latestBall.eventType
       : null;
 
@@ -132,10 +147,27 @@ export function ScoreboardHero({ match, balls }: { match: MatchSummary; balls: B
         {/* Main score block */}
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-0.5 font-semibold text-emerald-300">
-              <LiveBeacon size="xs" tone="emerald" />
-              INNINGS {inn.number} • {match.format}
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-semibold ${
+                isReplay
+                  ? 'border-amber-400/45 bg-amber-500/15 text-amber-200'
+                  : 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300'
+              }`}
+            >
+              <LiveBeacon size="xs" tone={isReplay ? 'amber' : 'emerald'} active={!isReplay} />
+              {isReplay ? `REPLAY • INN ${inn.number}` : `INNINGS ${inn.number} • ${match.format}`}
             </span>
+            {isDotLive && (
+              <motion.span
+                key={`dot-${latestBall?.seq}`}
+                initial={prefersReduced ? false : { opacity: 0, scale: 0.85 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0 }}
+                className="inline-flex items-center gap-1 rounded-full border border-slate-500/40 bg-slate-800/70 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-300"
+              >
+                • Dot Ball
+              </motion.span>
+            )}
             <span className="text-slate-400">{match.venue}</span>
             <span className="stat-mono rounded-full bg-white/5 px-2 py-0.5 text-[11px] text-slate-300">
               Round {match.seasonRound} • Seq #{match.lastSeq}
@@ -329,9 +361,12 @@ export function ScoreboardHero({ match, balls }: { match: MatchSummary; balls: B
           </div>
         </div>
       </div>
-      {/* Event-driven end-of-over summary banner (triggered strictly on real over completion) */}
+      {/* Event-driven end-of-over summary banner (triggered strictly on real live over completion) */}
       <AnimatePresence>
-        {inn.ballsInCurrentOver === 0 && inn.completedOvers > 0 && inn.overRuns.length >= inn.completedOvers && (
+        {!suppressCelebrations &&
+          inn.ballsInCurrentOver === 0 &&
+          inn.completedOvers > 0 &&
+          inn.overRuns.length >= inn.completedOvers && (
           <motion.div
             key={`over-complete-${inn.number}-${inn.completedOvers}`}
             initial={{ opacity: 0, y: 6 }}
