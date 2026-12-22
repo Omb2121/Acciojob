@@ -151,7 +151,7 @@ export function WhatIfLabPage() {
             <FlaskConical className="h-3.5 w-3.5" />
             Signature Innovation • Paired 1,000 × 2 Monte Carlo Lab
           </div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">Krikbuzz What-If Lab</h1>
+          <h1 className="font-display type-page font-bold text-white">Krikbuzz What-If Lab</h1>
           <p className="text-xs sm:text-sm text-slate-400">
             Fork any completed ball into an independent branch, simulate 1,000 hypothetical vs 1,000 actual trajectories, and compare outcomes.
           </p>

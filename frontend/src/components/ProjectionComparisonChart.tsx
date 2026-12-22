@@ -134,9 +134,15 @@ export function ProjectionComparisonChart({
         {rows.map((r, i) => (
           <g
             key={r.over}
+            tabIndex={0}
+            role="button"
+            aria-label={`Over ${r.over}: Actual median ${r.actualP50}, Hypothetical median ${r.hypoP50}`}
             onMouseEnter={() => setHoverOver(r.over)}
             onMouseLeave={() => setHoverOver(null)}
-            className="cursor-pointer"
+            onClick={() => setHoverOver((prev) => (prev === r.over ? null : r.over))}
+            onFocus={() => setHoverOver(r.over)}
+            onBlur={() => setHoverOver(null)}
+            className="cursor-pointer focus:outline-none"
           >
             <rect x={xAt(i) - 12} y={pad.top} width={24} height={innerH} fill="transparent" />
             <circle

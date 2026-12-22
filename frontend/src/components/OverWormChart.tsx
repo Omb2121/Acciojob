@@ -110,9 +110,15 @@ export function OverWormChart({
         {cumulative.map((v, i) => (
           <g
             key={i}
+            tabIndex={0}
+            role="button"
+            aria-label={`After Over ${i + 1}: ${v} runs (+${overRuns[i]})`}
             onMouseEnter={() => setHovered(i)}
             onMouseLeave={() => setHovered(null)}
-            className="cursor-pointer"
+            onClick={() => setHovered((prev) => (prev === i ? null : i))}
+            onFocus={() => setHovered(i)}
+            onBlur={() => setHovered(null)}
+            className="cursor-pointer focus:outline-none"
           >
             <circle cx={xAt(i)} cy={yAt(v)} r="10" fill="transparent" />
             <motion.circle

@@ -120,7 +120,7 @@ export function PredictionsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold text-white">Predictions & Live Leaderboard</h1>
+          <h1 className="font-display type-page font-bold text-white">Predictions & Live Leaderboard</h1>
           <p className="text-xs text-slate-400">
             One prediction per user per over • Locked at over start • <strong className="text-emerald-300">10 pts exact</strong>, <strong className="text-sky-300">3 pts adjacent</strong>
           </p>

@@ -126,9 +126,15 @@ export function DistributionChart({
             return (
               <g
                 key={bin.range}
+                tabIndex={0}
+                role="button"
+                aria-label={`${bin.range} runs: ${bin.count} hypothetical simulations`}
                 onMouseEnter={() => setHoveredIdx(idx)}
                 onMouseLeave={() => setHoveredIdx(null)}
-                className="cursor-pointer"
+                onClick={() => setHoveredIdx((prev) => (prev === idx ? null : idx))}
+                onFocus={() => setHoveredIdx(idx)}
+                onBlur={() => setHoveredIdx(null)}
+                className="cursor-pointer focus:outline-none"
               >
                 <rect
                   x={xBase - 1}
@@ -175,9 +181,15 @@ export function DistributionChart({
           return (
             <g
               key={bin.range}
+              tabIndex={0}
+              role="button"
+              aria-label={`${bin.range} runs: ${bin.count} simulations`}
               onMouseEnter={() => setHoveredIdx(idx)}
               onMouseLeave={() => setHoveredIdx(null)}
-              className="cursor-pointer"
+              onClick={() => setHoveredIdx((prev) => (prev === idx ? null : idx))}
+              onFocus={() => setHoveredIdx(idx)}
+              onBlur={() => setHoveredIdx(null)}
+              className="cursor-pointer focus:outline-none"
             >
               <motion.rect
                 x={xBase}

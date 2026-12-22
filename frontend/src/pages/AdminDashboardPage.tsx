@@ -127,7 +127,7 @@ export function AdminDashboardPage() {
             <Shield className="h-3.5 w-3.5" />
             Admin Control Room
           </div>
-          <h1 className="mt-1 font-display text-2xl font-bold text-white">Stadium Operations Dashboard</h1>
+          <h1 className="mt-1 font-display type-page font-bold text-white">Stadium Operations Dashboard</h1>
           <p className="text-xs text-slate-400">
             Execute admin-only <code className="text-emerald-300">POST /api/matches/{matchId}/simulate</code>, inspect live telemetry, and manage rounds.
           </p>

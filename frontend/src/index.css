@@ -13,13 +13,18 @@
   }
 
   body {
-    min-height: 100vh;
+    min-height: 100dvh;
     background:
       radial-gradient(ellipse 80% 50% at 50% -15%, rgba(16, 185, 129, 0.14), transparent 60%),
       radial-gradient(ellipse 50% 35% at 90% 20%, rgba(56, 189, 248, 0.08), transparent 55%),
       linear-gradient(180deg, #040812 0%, #070e1d 45%, #040812 100%);
     background-attachment: fixed;
-    overflow-x: hidden;
+    overflow-x: clip;
+  }
+
+  input, select, textarea, button {
+    scroll-margin-top: 96px;
+    scroll-margin-bottom: 96px;
   }
 
   *:focus-visible {
@@ -42,15 +47,43 @@
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-400 px-5 py-2.5 text-sm font-bold text-stadium-950 shadow-glow-sm transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-400 px-5 py-2.5 text-sm font-bold text-stadium-950 shadow-glow-sm transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-medium text-slate-100 transition hover:border-emerald-400/40 hover:bg-white/10 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-medium text-slate-100 transition hover:border-emerald-400/40 hover:bg-white/10 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .input-field {
-    @apply w-full rounded-xl border border-white/15 bg-stadium-950/80 px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 transition focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-400/20;
+    @apply min-h-[44px] w-full rounded-xl border border-white/15 bg-stadium-950/80 px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 transition focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-400/20;
+  }
+
+  /* Fluid clamp() typography scale across 360px -> 1600px+ */
+  .type-hero {
+    font-size: clamp(1.45rem, 1.05rem + 1.8vw, 2.5rem);
+    line-height: 1.15;
+  }
+
+  .type-page {
+    font-size: clamp(1.3rem, 1.08rem + 0.9vw, 1.95rem);
+    line-height: 1.2;
+  }
+
+  .type-score {
+    font-size: clamp(2.4rem, 1.8rem + 2.6vw, 4rem);
+    line-height: 1;
+  }
+
+  .touch-target {
+    @apply min-h-[44px] min-w-[44px];
+  }
+
+  .safe-top {
+    padding-top: env(safe-area-inset-top);
+  }
+
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
   }
 
   .stat-mono {

@@ -48,7 +48,7 @@ export function AskPage() {
           <Database className="h-3 w-3" />
           Backend-Computed MongoDB Truth
         </div>
-        <h1 className="font-display text-2xl font-bold text-white">Ask Krikbuzz AI</h1>
+        <h1 className="font-display type-page font-bold text-white">Ask Krikbuzz AI</h1>
         <p className="text-xs sm:text-sm text-slate-400">
           Every observed fact is calculated directly from persisted ball-by-ball records in MongoDB (seq #1–#{match?.lastSeq || 0}). Analytical commentary is labeled separately from raw database facts, and unsupported off-match questions are cleanly refused.
         </p>

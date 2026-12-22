@@ -72,7 +72,7 @@ export function LiveMatchPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold text-white">Live Match Arena</h1>
+          <h1 className="font-display type-page font-bold text-white">Live Match Arena</h1>
           <p className="text-xs text-slate-400">
             Raw WebSocket feed at <code className="text-emerald-300">/ws?matchId=demo&since=0</code>
             {typeof wsMeta.replayed === 'number' && wsMeta.replayed > 0 && (
@@ -212,7 +212,7 @@ export function LiveMatchPage() {
               type="button"
               aria-selected={active}
               onClick={() => setTab(id as typeof tab)}
-              className={`relative inline-flex shrink-0 flex-1 sm:flex-initial items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 sm:px-4 py-2 text-xs font-semibold transition-colors ${
+              className={`relative inline-flex min-h-[44px] shrink-0 flex-1 sm:flex-initial items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 sm:px-4 py-2 text-xs font-semibold transition-colors ${
                 active ? 'text-stadium-950' : 'text-slate-300 hover:text-white'
               }`}
             >

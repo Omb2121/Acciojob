@@ -146,7 +146,7 @@ export function ChatPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold text-white">Fan Community & Lounge</h1>
+          <h1 className="font-display type-page font-bold text-white">Fan Community & Lounge</h1>
           <p className="text-xs text-slate-400">
             Rate-limited <strong className="text-white">5 msg / 10s</strong> • AI moderation (<strong className="text-rose-300">HTTP 422</strong>) • Zero fake users or conversations
           </p>

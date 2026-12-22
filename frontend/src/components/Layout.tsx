@@ -31,12 +31,13 @@ const NAV_ITEMS = [
   { to: '/stream', label: 'Stream', icon: Layers },
 ];
 
+// Mobile bottom bar: exact 5 core items + More menu containing What-If, Stream & Admin
 const MOBILE_PRIMARY = [
   { to: '/', label: 'Centre', icon: Home, end: true },
   { to: '/live', label: 'Live', icon: Activity },
   { to: '/predictions', label: 'Predict', icon: Trophy },
   { to: '/chat', label: 'Chat', icon: MessageSquare },
-  { to: '/what-if', label: 'What-If', icon: FlaskConical },
+  { to: '/ask', label: 'Ask AI', icon: Bot },
 ];
 
 export function Layout({ children }: { children: React.ReactNode }) {
@@ -60,12 +61,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
   }, [moreOpen]);
 
   const isMoreActive =
-    location.pathname === '/ask' ||
+    location.pathname === '/what-if' ||
     location.pathname === '/stream' ||
     location.pathname === '/admin';
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-[100dvh] flex flex-col overflow-x-clip">
       {/* Keyboard skip-to-content landmark */}
       <a
         href="#main-content"
@@ -74,24 +75,25 @@ export function Layout({ children }: { children: React.ReactNode }) {
         Skip to main content
       </a>
 
-      {/* Top sticky header */}
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-stadium-950/85 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <Link to="/" className="flex items-center gap-2.5 shrink-0 group">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 text-stadium-950 shadow-glow-sm transition group-hover:scale-105">
-              <Zap className="h-5 w-5 fill-current" />
+      {/* Top sticky header (mobile compact + tablet compact nav + desktop full nav) */}
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-stadium-950/90 backdrop-blur-xl safe-top">
+        <div className="mx-auto flex w-full max-w-7xl 2xl:max-w-[1520px] items-center justify-between gap-2 sm:gap-3 px-3 py-2.5 sm:px-5 lg:px-6">
+          <Link to="/" className="flex items-center gap-2 shrink-0 group min-h-[44px]">
+            <div className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 text-stadium-950 shadow-glow-sm transition group-hover:scale-105">
+              <Zap className="h-4 w-4 sm:h-5 sm:w-5 fill-current" />
             </div>
             <div className="leading-tight">
-              <span className="font-display text-base font-bold tracking-tight text-white">
+              <span className="font-display text-sm sm:text-base font-bold tracking-tight text-white">
                 KRIK<span className="text-emerald-400">BUZZ</span>
+                <span className="ml-1 text-[10px] font-bold uppercase tracking-wider text-emerald-300 sm:hidden">LIVE</span>
               </span>
-              <span className="block text-[10px] font-medium uppercase tracking-[0.18em] text-slate-400">
+              <span className="hidden sm:block text-[10px] font-medium uppercase tracking-[0.18em] text-slate-400">
                 Live Stadium
               </span>
             </div>
           </Link>
 
-          {/* Desktop nav with sliding broadcast pill */}
+          {/* Desktop horizontal navigation (1024px+) */}
           <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-1 rounded-xl border border-white/10 bg-stadium-900/60 p-1">
             {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
               <NavLink
@@ -99,7 +101,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 to={to}
                 end={end}
                 className={({ isActive }) =>
-                  `relative flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  `relative flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 xl:px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
                     isActive ? 'text-stadium-950' : 'text-slate-300 hover:bg-white/5 hover:text-white'
                   }`
                 }
@@ -123,7 +125,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <NavLink
                 to="/admin"
                 className={({ isActive }) =>
-                  `relative flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  `relative flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 xl:px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
                     isActive ? 'text-stadium-950' : 'text-amber-300 hover:bg-amber-500/10'
                   }`
                 }
@@ -146,11 +148,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </nav>
 
           {/* Right status & auth */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <div className="hidden sm:block">
               <ConnectionBadge status={wsStatus} lastSeq={lastSeq} onReconnect={reconnectWs} />
             </div>
-            <div className="sm:hidden" role="status" aria-label={`Live feed status: ${wsStatus}`}>
+            <div
+              className="sm:hidden inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-2 py-1 text-[10px] font-semibold text-slate-200"
+              role="status"
+              aria-label={`Live feed status: ${wsStatus}`}
+            >
               <LiveBeacon
                 tone={
                   wsStatus === 'live'
@@ -162,16 +168,17 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     : 'amber'
                 }
                 active={wsStatus !== 'offline'}
-                size="sm"
+                size="xs"
               />
+              <span className="uppercase">{wsStatus === 'live' ? 'LIVE' : wsStatus === 'offline' ? 'OFF' : 'SYNC'}</span>
             </div>
             {user ? (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5">
                 <Link
                   to={user.role === 'admin' ? '/admin' : '/predictions'}
-                  className="hidden sm:flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs transition hover:border-emerald-400/40"
+                  className="hidden md:flex min-h-[38px] items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs transition hover:border-emerald-400/40"
                 >
-                  <span className="font-semibold text-white">{user.username}</span>
+                  <span className="font-semibold text-white max-w-[110px] truncate">{user.username}</span>
                   <span
                     className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase ${
                       user.role === 'admin'
@@ -186,19 +193,56 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   type="button"
                   onClick={logout}
                   aria-label="Sign out"
-                  className="rounded-xl border border-white/10 bg-white/5 p-2 text-slate-300 transition hover:border-rose-400/40 hover:text-rose-300"
+                  className="touch-target flex items-center justify-center rounded-xl border border-white/10 bg-white/5 p-2 text-slate-300 transition hover:border-rose-400/40 hover:text-rose-300"
                 >
                   <LogOut className="h-4 w-4" />
                 </button>
               </div>
             ) : (
-              <Link to="/auth" className="btn-primary !py-2 !px-3.5 !text-xs">
+              <Link to="/auth" className="btn-primary !min-h-[40px] !py-1.5 !px-3 !text-xs whitespace-nowrap">
                 <LogIn className="h-3.5 w-3.5" />
-                Sign In
+                <span className="hidden min-[380px]:inline">Sign In</span>
               </Link>
             )}
           </div>
         </div>
+
+        {/* Tablet compact single-row navigation (768px–1023px) */}
+        <nav
+          aria-label="Tablet navigation"
+          className="hidden md:flex lg:hidden items-center justify-center gap-1 border-t border-white/5 bg-stadium-950/75 px-3 py-1.5 overflow-x-auto"
+        >
+          {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              className={({ isActive }) =>
+                `inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition whitespace-nowrap ${
+                  isActive
+                    ? 'bg-emerald-500 text-stadium-950 shadow-glow-sm'
+                    : 'text-slate-300 hover:bg-white/5 hover:text-white'
+                }`
+              }
+            >
+              <Icon className="h-3.5 w-3.5" />
+              {label}
+            </NavLink>
+          ))}
+          {user?.role === 'admin' && (
+            <NavLink
+              to="/admin"
+              className={({ isActive }) =>
+                `inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition whitespace-nowrap ${
+                  isActive ? 'bg-amber-400 text-stadium-950' : 'text-amber-300 hover:bg-amber-500/10'
+                }`
+              }
+            >
+              <Shield className="h-3.5 w-3.5" />
+              Admin
+            </NavLink>
+          )}
+        </nav>
 
         {/* Live compact ticker strip */}
         {inn && location.pathname !== '/live' && (
@@ -206,14 +250,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
             to="/live"
             className="block border-t border-white/5 bg-stadium-900/90 transition hover:bg-stadium-850"
           >
-            <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-1.5 text-xs sm:px-6">
-              <div className="flex items-center gap-2.5 truncate">
+            <div className="mx-auto flex w-full max-w-7xl 2xl:max-w-[1520px] items-center justify-between gap-3 px-3 py-1.5 text-xs sm:px-5 lg:px-6">
+              <div className="flex items-center gap-2 min-w-0 truncate">
                 <LiveBeacon tone={wsStatus === 'live' ? 'emerald' : 'amber'} active={wsStatus !== 'offline'} size="xs" />
                 <span className="font-semibold text-white">{inn.battingTeam}</span>
                 <span className="stat-mono font-bold text-emerald-300">
                   <AnimatedNumber value={inn.runs} />/<AnimatedNumber value={inn.wickets} />
                 </span>
-                <span className="stat-mono text-slate-400">({inn.overs} ov)</span>
+                <span className="stat-mono text-slate-400">({inn.overs})</span>
                 <span className="hidden md:inline text-slate-500">•</span>
                 <span className="hidden md:inline text-slate-300">
                   CRR <AnimatedNumber value={inn.runRate} decimals={2} className="stat-mono text-white" />
@@ -225,7 +269,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 )}
               </div>
               <span className="shrink-0 text-[11px] font-medium text-emerald-400">
-                Open Live Feed →
+                Live →
               </span>
             </div>
           </Link>
@@ -240,23 +284,27 @@ export function Layout({ children }: { children: React.ReactNode }) {
         onReconnect={reconnectWs}
       />
 
-      {/* Main page content */}
-      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 pb-24 sm:px-6 lg:pb-10 focus:outline-none">
+      {/* Main page content (safe bottom clearance for mobile sticky bottom bar + notched devices) */}
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-7xl 2xl:max-w-[1520px] flex-1 px-3 py-4 sm:px-5 sm:py-6 lg:px-6 pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-8 lg:pb-10 focus:outline-none min-w-0"
+      >
         {children}
       </main>
 
-      {/* Footer (desktop) */}
-      <footer className="hidden lg:block border-t border-white/5 bg-stadium-950/60 py-5 text-xs text-slate-500">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6">
-          <span>Krikbuzz Live — Persistent Ball-by-Ball WebSocket Stadium</span>
-          <span className="stat-mono">Match: demo • Ordered Replay • Immutable What-If Lab</span>
+      {/* Footer (tablet/desktop) */}
+      <footer className="hidden md:block border-t border-white/5 bg-stadium-950/60 py-4 text-xs text-slate-400">
+        <div className="mx-auto flex w-full max-w-7xl 2xl:max-w-[1520px] flex-wrap items-center justify-between gap-2 px-5 lg:px-6">
+          <span>Krikbuzz Live — Every Ball Persisted. Replayed. Simulated. Understood.</span>
+          <span className="stat-mono text-slate-400">Match: demo • Ordered Replay • Immutable What-If Lab</span>
         </div>
       </footer>
 
-      {/* Mobile bottom navigation (5 primary + accessible More sheet) */}
+      {/* Mobile sticky bottom navigation (<768px): Centre, Live, Predict, Chat, Ask AI + More */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed bottom-0 inset-x-0 z-40 grid grid-cols-6 border-t border-white/10 bg-stadium-950/95 backdrop-blur-xl lg:hidden"
+        className="fixed bottom-0 inset-x-0 z-40 grid grid-cols-6 border-t border-white/10 bg-stadium-950/95 backdrop-blur-xl md:hidden safe-bottom"
       >
         {MOBILE_PRIMARY.map(({ to, label, icon: Icon, end }) => (
           <NavLink
@@ -264,12 +312,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
             to={to}
             end={end}
             className={({ isActive }) =>
-              `flex flex-col items-center justify-center gap-0.5 py-2.5 text-[10px] font-medium transition min-h-[54px] ${
+              `flex min-h-[56px] flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-medium transition ${
                 isActive ? 'text-emerald-400' : 'text-slate-400 hover:text-slate-200'
               }`
             }
           >
-            <Icon className="h-4 w-4" />
+            <Icon className="h-4 w-4 shrink-0" />
             <span className="truncate max-w-full px-0.5">{label}</span>
           </NavLink>
         ))}
@@ -278,17 +326,17 @@ export function Layout({ children }: { children: React.ReactNode }) {
           onClick={() => setMoreOpen((v) => !v)}
           aria-expanded={moreOpen}
           aria-haspopup="dialog"
-          aria-label="More navigation routes"
-          className={`flex flex-col items-center justify-center gap-0.5 py-2.5 text-[10px] font-medium transition min-h-[54px] ${
+          aria-label="More navigation routes including What-If Lab"
+          className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-medium transition ${
             isMoreActive || moreOpen ? 'text-emerald-400' : 'text-slate-400 hover:text-slate-200'
           }`}
         >
-          {moreOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+          {moreOpen ? <X className="h-4 w-4 shrink-0" /> : <Menu className="h-4 w-4 shrink-0" />}
           <span>More</span>
         </button>
       </nav>
 
-      {/* Mobile slide-up More sheet */}
+      {/* Mobile slide-up More sheet (What-If Lab, Stream Observability, Admin) */}
       <AnimatePresence>
         {moreOpen && (
           <>
@@ -298,7 +346,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setMoreOpen(false)}
-              className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden"
+              className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm md:hidden"
             />
             <motion.div
               key="more-sheet"
@@ -309,41 +357,50 @@ export function Layout({ children }: { children: React.ReactNode }) {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 24 }}
               transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-              className="fixed inset-x-3 bottom-[68px] z-50 rounded-2xl border border-white/15 bg-stadium-900/98 p-3 shadow-2xl backdrop-blur-xl lg:hidden space-y-1.5"
+              className="fixed inset-x-3 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-50 rounded-2xl border border-white/15 bg-stadium-900 p-3 shadow-2xl md:hidden space-y-1.5"
             >
               <NavLink
-                to="/ask"
+                to="/what-if"
                 className={({ isActive }) =>
-                  `flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-semibold transition ${
+                  `flex min-h-[48px] items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
                     isActive ? 'bg-emerald-500/20 text-emerald-300' : 'text-slate-100 hover:bg-white/5'
                   }`
                 }
               >
-                <Bot className="h-4 w-4 text-cyan-400" />
-                Ask Krikbuzz AI
+                <FlaskConical className="h-4 w-4 text-emerald-400" />
+                <div>
+                  <span className="block leading-tight">What-If Lab</span>
+                  <span className="block text-[10px] font-normal text-slate-400">1,000-trial Monte Carlo simulator</span>
+                </div>
               </NavLink>
               <NavLink
                 to="/stream"
                 className={({ isActive }) =>
-                  `flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-semibold transition ${
+                  `flex min-h-[48px] items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
                     isActive ? 'bg-emerald-500/20 text-emerald-300' : 'text-slate-100 hover:bg-white/5'
                   }`
                 }
               >
-                <Layers className="h-4 w-4 text-emerald-400" />
-                Stream Observability
+                <Layers className="h-4 w-4 text-cyan-400" />
+                <div>
+                  <span className="block leading-tight">Stream Observability</span>
+                  <span className="block text-[10px] font-normal text-slate-400">Sequence integrity & live telemetry</span>
+                </div>
               </NavLink>
               {user?.role === 'admin' && (
                 <NavLink
                   to="/admin"
                   className={({ isActive }) =>
-                    `flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-semibold transition ${
+                    `flex min-h-[48px] items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
                       isActive ? 'bg-amber-500/20 text-amber-300' : 'text-amber-300 hover:bg-amber-500/10'
                     }`
                   }
                 >
                   <Shield className="h-4 w-4 text-amber-400" />
-                  Admin Dashboard
+                  <div>
+                    <span className="block leading-tight">Admin Dashboard</span>
+                    <span className="block text-[10px] font-normal text-slate-400">Simulator & account controls</span>
+                  </div>
                 </NavLink>
               )}
             </motion.div>

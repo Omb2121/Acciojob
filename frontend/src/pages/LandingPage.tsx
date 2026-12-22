@@ -95,7 +95,7 @@ export function LandingPage() {
               {aiConfigured ? 'Gemini Live' : 'Deterministic Fallback'}
             </span>
           </div>
-          <h1 className="font-display text-2xl font-bold leading-tight tracking-tight text-white sm:text-4xl">
+          <h1 className="font-display type-hero font-bold tracking-tight text-white">
             Krikbuzz Live —{' '}
             <span className="bg-gradient-to-r from-emerald-300 via-teal-300 to-cyan-300 bg-clip-text text-transparent">
               Every Ball Persisted. Replayed. Simulated. Understood.

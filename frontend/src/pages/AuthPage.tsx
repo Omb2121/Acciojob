@@ -42,7 +42,7 @@ export function AuthPage() {
           <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl border border-emerald-400/30 bg-emerald-500/15 text-emerald-300">
             <ShieldCheck className="h-6 w-6" />
           </div>
-          <h1 className="font-display text-2xl font-bold text-white">
+          <h1 className="font-display type-page font-bold text-white">
             {mode === 'login' ? 'Sign in to Stadium' : 'Create Fan Account'}
           </h1>
           <p className="text-xs text-slate-400">

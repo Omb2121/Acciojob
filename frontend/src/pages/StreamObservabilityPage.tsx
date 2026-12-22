@@ -60,7 +60,7 @@ export function StreamObservabilityPage() {
             <Layers className="h-3.5 w-3.5" />
             Event Stream Observability
           </div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">Realtime Pipeline Telemetry</h1>
+          <h1 className="font-display type-page font-bold text-white">Realtime Pipeline Telemetry</h1>
           <p className="text-xs sm:text-sm text-slate-400">
             Live audit of monotonic sequence persistence, MongoDB durability, WebSocket replay cursors, and async AI processing.
           </p>

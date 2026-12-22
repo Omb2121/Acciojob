@@ -151,7 +151,7 @@ export function ScoreboardHero({ match, balls }: { match: MatchSummary; balls: B
               initial={prefersReduced ? false : { scale: 1.07, y: -2 }}
               animate={{ scale: 1, y: 0 }}
               transition={{ type: 'spring', stiffness: 360, damping: 24 }}
-              className="stat-mono text-5xl font-bold tracking-tight text-white sm:text-6xl inline-flex items-baseline"
+              className="stat-mono type-score font-bold tracking-tight text-white inline-flex items-baseline"
             >
               <AnimatedNumber
                 value={inn.runs}
