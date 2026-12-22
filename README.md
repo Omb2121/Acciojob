@@ -61,6 +61,8 @@ npm run loadtest:node
 - **Database (MongoDB Atlas)**: Standard Atlas SRV connection string with `USE_IN_MEMORY_DB=false`.
 
 ## Documentation
+- [Hackathon Pitch & 2-Minute Demo Guide](docs/DEMO_GUIDE.md)
 - [Production Deployment Guide (Atlas + Render + Vercel)](docs/DEPLOYMENT.md)
 - [API & WebSocket Reference](docs/API.md)
 - [Architecture & Engineering Invariants](docs/ARCHITECTURE.md)
+- [Test & 50-Client Load-Test Evidence](docs/TEST_EVIDENCE.md)

@@ -21,6 +21,7 @@ import { BallFeed } from '../components/BallFeed';
 import { OverWormChart } from '../components/OverWormChart';
 import { CricketField2D } from '../components/CricketField2D';
 import { MatchPulsePanel } from '../components/MatchPulsePanel';
+import { MatchRecapCard } from '../components/MatchRecapCard';
 import {
   RechartsMomentumChart,
   RechartsPlayerImpactChart,
@@ -379,6 +380,7 @@ export function LiveMatchPage() {
                 <LazyStadiumScene
                   match={effectiveMatch}
                   balls={displayBallsDesc}
+                  scorecard={scorecard}
                   selectedBallOverride={replayBall}
                   isReplay={feedMode === 'replay'}
                   onSwitch2D={() => setTab('commentary')}
@@ -513,6 +515,14 @@ export function LiveMatchPage() {
               batters={intelligence?.playerImpact?.batters || []}
               bowlers={intelligence?.playerImpact?.bowlers || []}
             />
+
+            {effectiveMatch && (
+              <MatchRecapCard
+                match={effectiveMatch}
+                scorecard={scorecard}
+                isReplay={feedMode === 'replay'}
+              />
+            )}
 
             {/* Show compact prior-innings comparison worm only once both innings have recorded overs */}
             {match?.innings && match.innings.filter((i) => i.overRuns.length > 0).length > 1 && (

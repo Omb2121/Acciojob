@@ -9,6 +9,7 @@
     "dev:frontend": "npm --prefix frontend run dev",
     "build:frontend": "npm --prefix frontend run build",
     "test:backend": "npm --prefix backend test",
+    "test:frontend": "node backend/node_modules/vitest/vitest.mjs run frontend/src/__tests__",
     "test": "npm --prefix backend test",
     "build": "npm --prefix frontend run build",
     "start": "npm --prefix backend start",

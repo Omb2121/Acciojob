@@ -190,6 +190,8 @@ export interface LeaderboardEntry {
   predictionsCount: number;
   exactHits: number;
   adjacentHits: number;
+  streak?: number;
+  accuracyPct?: number;
   favoriteTeam: string;
   role: UserRole;
 }

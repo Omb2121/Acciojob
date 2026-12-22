@@ -23,6 +23,12 @@ export function StadiumCamera({
   useEffect(() => {
     const controls = controlsRef.current;
     if (!controls) return;
+    // Skip initial no-op tween on mount so OrbitControls autoRotate glides from frame 1
+    if (presetTrigger === 0) {
+      controls.target.set(...preset.target);
+      controls.update();
+      return;
+    }
 
     // Kill any in-flight preset transition cleanly
     if (tweenRef.current) {

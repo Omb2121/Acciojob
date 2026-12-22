@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { BallRecord } from '../../types';
-import { STADIUM } from './constants';
+import { STADIUM, getIllustrativeShotSpec } from './constants';
 
 /**
  * Clearly labeled ILLUSTRATIVE 3D shot-direction arc & boundary impact ring
@@ -22,43 +22,7 @@ export function DeliveryEffect({
 
   const spec = useMemo(() => {
     if (!ball) return null;
-    const angle = ((ball.seq * 137.508) % 320 + 20) * (Math.PI / 180);
-    let dist = 16;
-    let apex = 2.8;
-    let color = '#94a3b8';
-
-    switch (ball.eventType) {
-      case 'six':
-        dist = 66;
-        apex = 24;
-        color = '#34d399';
-        break;
-      case 'four':
-        dist = 60;
-        apex = 3.6;
-        color = '#22d3ee';
-        break;
-      case 'wicket':
-        dist = 1;
-        apex = 1.6;
-        color = '#fb7185';
-        break;
-      case 'wide':
-      case 'noball':
-        dist = 18;
-        apex = 2.4;
-        color = '#fbbf24';
-        break;
-      case 'run':
-        dist = ball.batRuns >= 2 ? 38 : 22;
-        apex = ball.batRuns >= 2 ? 4.8 : 2.5;
-        color = '#e2e8f0';
-        break;
-      default:
-        dist = 10;
-        apex = 1.2;
-        color = '#64748b';
-    }
+    const { angle, dist, apex, color } = getIllustrativeShotSpec(ball.seq, ball.eventType, ball.batRuns);
 
     const start = new THREE.Vector3(0, 0.9, -STADIUM.pitchLength / 2 + 2.2);
     const end = new THREE.Vector3(

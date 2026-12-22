@@ -469,12 +469,20 @@ export function PredictionsPage() {
                         {row.rank}
                       </span>
                       <div className="min-w-0">
-                        <div className="truncate font-semibold text-white">
-                          {row.username}
-                          {user?.id === row.id && <span className="ml-1.5 text-[10px] text-emerald-400">(You)</span>}
+                        <div className="flex flex-wrap items-center gap-1.5 font-semibold text-white">
+                          <span className="truncate">{row.username}</span>
+                          {user?.id === row.id && <span className="text-[10px] text-emerald-400">(You)</span>}
+                          {typeof row.streak === 'number' && row.streak >= 2 && (
+                            <span className="rounded bg-amber-400/20 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-amber-300">
+                              {row.streak}🔥 streak
+                            </span>
+                          )}
                         </div>
                         <div className="text-[10px] text-slate-400">
                           {row.exactHits} exact · {row.adjacentHits} adjacent · {row.predictionsCount} total
+                          {typeof row.accuracyPct === 'number' && row.predictionsCount > 0 && (
+                            <> · {row.accuracyPct}% acc</>
+                          )}
                         </div>
                       </div>
                     </div>

@@ -6,6 +6,7 @@ frontend/node_modules/
 # Build outputs
 frontend/dist/
 backend/dist/
+*.tsbuildinfo
 
 # Environment variables & secrets
 .env

@@ -1,19 +1,25 @@
-import { STADIUM } from './constants';
+import { LIGHTING_THEMES, STADIUM, type LightingTheme } from './constants';
 
 const TOWER_ANGLES = [0.48, 1.57, 2.66, 3.62, 4.71, 5.8];
 
-export function FloodlightTowers({ lowQuality = false }: { lowQuality?: boolean }) {
+export function FloodlightTowers({
+  lowQuality = false,
+  theme = LIGHTING_THEMES.night,
+}: {
+  lowQuality?: boolean;
+  theme?: LightingTheme;
+}) {
   return (
     <group name="floodlight-towers">
-      {/* Night-match balanced ambient + hemisphere sky/turf bounce */}
-      <hemisphereLight args={['#7dd3fc', '#0d3b26', 0.55]} />
-      <ambientLight intensity={0.42} color="#dbeafe" />
+      {/* Dynamic balanced ambient + hemisphere sky/turf bounce */}
+      <hemisphereLight args={[theme.hemiSky, theme.hemiGround, theme.hemiIntensity]} />
+      <ambientLight intensity={theme.ambientIntensity} color={theme.ambientColor} />
 
-      {/* Main key directional floodlight casting soft stadium shadows */}
+      {/* Main key directional floodlight / sun casting soft stadium shadows */}
       <directionalLight
         position={[68, 92, 62]}
-        intensity={1.55}
-        color="#f8fafc"
+        intensity={theme.keyIntensity}
+        color={theme.keyColor}
         castShadow={!lowQuality}
         shadow-mapSize-width={lowQuality ? 512 : 1024}
         shadow-mapSize-height={lowQuality ? 512 : 1024}
@@ -25,7 +31,7 @@ export function FloodlightTowers({ lowQuality = false }: { lowQuality?: boolean 
         shadow-camera-far={240}
         shadow-bias={-0.0005}
       />
-      <directionalLight position={[-70, 74, -58]} intensity={0.72} color="#bae6fd" />
+      <directionalLight position={[-70, 74, -58]} intensity={theme.fillIntensity} color={theme.fillColor} />
 
       {TOWER_ANGLES.map((ang, i) => {
         const x = Math.cos(ang) * STADIUM.towerRadiusX;
@@ -56,26 +62,28 @@ export function FloodlightTowers({ lowQuality = false }: { lowQuality?: boolean 
               {/* Emissive LED array face */}
               <mesh position={[0, 0, 0.62]}>
                 <planeGeometry args={[12.8, 6.4]} />
-                <meshBasicMaterial color="#f0f9ff" />
+                <meshBasicMaterial color={theme.towerGlow > 0 ? '#f0f9ff' : '#cbd5e1'} />
               </mesh>
               {/* Subtle volumetric floodlight glow cone (pure additive transparent geometry) */}
-              <mesh position={[0, 0, 14]} rotation={[Math.PI / 2, 0, 0]}>
-                <coneGeometry args={[15, 28, 16, 1, true]} />
-                <meshBasicMaterial
-                  color="#bae6fd"
-                  transparent
-                  opacity={0.045}
-                  depthWrite={false}
-                  side={2}
-                />
-              </mesh>
+              {theme.coneOpacity > 0 && (
+                <mesh position={[0, 0, 14]} rotation={[Math.PI / 2, 0, 0]}>
+                  <coneGeometry args={[15, 28, 16, 1, true]} />
+                  <meshBasicMaterial
+                    color="#bae6fd"
+                    transparent
+                    opacity={theme.coneOpacity}
+                    depthWrite={false}
+                    side={2}
+                  />
+                </mesh>
+              )}
             </group>
 
-            {/* Real localized fill point light (only on 4 main corners for performance) */}
-            {!lowQuality && i % 2 === 0 && (
+            {/* Real localized fill point light (only on 3 corners for performance) */}
+            {!lowQuality && theme.towerGlow > 0 && i % 2 === 0 && (
               <pointLight
                 position={[0, towerH - 2, 4]}
-                intensity={140}
+                intensity={theme.towerGlow}
                 distance={155}
                 decay={1.45}
                 color="#e0f2fe"

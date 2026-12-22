@@ -105,6 +105,24 @@ sequenceDiagram
 | `text` | String (max 400) | Only stored if moderation passes |
 | `moderation` | Embedded | `{ allowed, source, confidence }` |
 
+### 7. `polls` (`Poll.js`)
+| Field | Type | Notes / Indexes |
+|---|---|---|
+| `matchId` | String | Indexed; active match fan polls |
+| `question` | String | Poll prompt |
+| `options[]` | Embedded | `{ id, label, votes }` |
+| `voterIds[]` | ObjectId[] | Prevents duplicate voting per user |
+| `status` | `"open" \| "closed"` | Admin-closable |
+
+## Interactive 3D Stadium Architecture (`frontend/src/components/Stadium3D/`)
+- **Lazy-loaded chunk** (`React.lazy` + `Suspense`) keeping main entry bundle fast (`three-vendor` split via `vite.config.ts`).
+- **Procedural stadium geometry**: oval mowed turf, pitch & creases, animated zing bails, LED perimeter boards, 3 seating tiers, `InstancedMesh` seats & crowd, cantilevered roof + 28 radial trusses, 6 floodlight towers with `Night / Twilight / Day` lighting presets.
+- **Live data sync**: `CanvasTexture` jumbotron painted from live `MatchSummary`, clickable `FieldPlayers3D` (powerplay/middle/death tactical formations) reading real stats from `ScorecardData`, toggleable illustrative `WagonWheel3D`, `DeliveryEffect` shot trail, and `CelebrationFX3D` firework burst (strictly suppressed in `REPLAY` mode).
+- **Performance & safety**: dynamic DPR, `IntersectionObserver` frameloop pause when offscreen, `TubeGeometry` & `CanvasTexture` disposal, `CanvasErrorBoundary`, WebGL detection with `StadiumFallback` to 2D view, and reduced-motion-aware GSAP camera preset transitions.
+
+## Leaderboard Streaks
+`getLeaderboard()` computes `streak` (current consecutive `exact` or `adjacent` settled hits) and `accuracyPct` directly from settled MongoDB `Prediction` records alongside existing `points`, `exactHits`, `adjacentHits`, and `predictionsCount` fields.
+
 ## Core Engineering Invariants
 1. **Persist before broadcast:** Every ball commits to MongoDB before `wsHub.broadcastBall()` executes.
 2. **Global sequence never resets:** Startup `syncGlobalSequence()` applies `$max` from `Ball` onto `Counter`.

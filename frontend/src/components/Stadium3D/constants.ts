@@ -1,4 +1,5 @@
 export type CameraPresetId = 'overview' | 'aerial' | 'broadcast' | 'pitch' | 'pavilion';
+export type LightingMode = 'night' | 'twilight' | 'day';
 
 export interface CameraPreset {
   id: CameraPresetId;
@@ -7,6 +8,86 @@ export interface CameraPreset {
   position: [number, number, number];
   target: [number, number, number];
 }
+
+export interface LightingTheme {
+  id: LightingMode;
+  label: string;
+  sky: string;
+  fog: string;
+  fogNear: number;
+  fogFar: number;
+  hemiSky: string;
+  hemiGround: string;
+  hemiIntensity: number;
+  ambientIntensity: number;
+  ambientColor: string;
+  keyIntensity: number;
+  keyColor: string;
+  fillIntensity: number;
+  fillColor: string;
+  towerGlow: number;
+  coneOpacity: number;
+}
+
+export const LIGHTING_THEMES: Record<LightingMode, LightingTheme> = {
+  night: {
+    id: 'night',
+    label: 'Night',
+    sky: '#030916',
+    fog: '#030916',
+    fogNear: 145,
+    fogFar: 340,
+    hemiSky: '#7dd3fc',
+    hemiGround: '#0d3b26',
+    hemiIntensity: 0.55,
+    ambientIntensity: 0.42,
+    ambientColor: '#dbeafe',
+    keyIntensity: 1.55,
+    keyColor: '#f8fafc',
+    fillIntensity: 0.72,
+    fillColor: '#bae6fd',
+    towerGlow: 140,
+    coneOpacity: 0.045,
+  },
+  twilight: {
+    id: 'twilight',
+    label: 'Twilight',
+    sky: '#1e1b4b',
+    fog: '#312e81',
+    fogNear: 130,
+    fogFar: 330,
+    hemiSky: '#fb923c',
+    hemiGround: '#14532d',
+    hemiIntensity: 0.78,
+    ambientIntensity: 0.52,
+    ambientColor: '#fed7aa',
+    keyIntensity: 1.8,
+    keyColor: '#ffedd5',
+    fillIntensity: 0.68,
+    fillColor: '#a5f3fc',
+    towerGlow: 105,
+    coneOpacity: 0.032,
+  },
+  day: {
+    id: 'day',
+    label: 'Day',
+    sky: '#0ea5e9',
+    fog: '#7dd3fc',
+    fogNear: 165,
+    fogFar: 380,
+    hemiSky: '#e0f2fe',
+    hemiGround: '#15803d',
+    hemiIntensity: 1.05,
+    ambientIntensity: 0.75,
+    ambientColor: '#f8fafc',
+    keyIntensity: 2.15,
+    keyColor: '#fffbeb',
+    fillIntensity: 0.55,
+    fillColor: '#e0f2fe',
+    towerGlow: 0,
+    coneOpacity: 0,
+  },
+};
 
 // Shared proportional cricket stadium dimensions (1 unit ≈ 1 meter)
 export const STADIUM = {
@@ -86,4 +167,50 @@ export function hasWebGLSupport(): boolean {
 export function seededHash(n: number): number {
   const x = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
   return x - Math.floor(x);
+}
+
+/**
+ * Deterministic illustrative shot endpoint (NOT real Hawkeye tracking).
+ * Shared by DeliveryEffect and WagonWheel3D so both views agree on every ball.
+ */
+export function getIllustrativeShotSpec(seq: number, eventType: string, batRuns = 0) {
+  const angle = ((seq * 137.508) % 320 + 20) * (Math.PI / 180);
+  let dist = 16;
+  let apex = 2.8;
+  let color = '#94a3b8';
+
+  switch (eventType) {
+    case 'six':
+      dist = 66;
+      apex = 24;
+      color = '#34d399';
+      break;
+    case 'four':
+      dist = 60;
+      apex = 3.6;
+      color = '#22d3ee';
+      break;
+    case 'wicket':
+      dist = 1.5;
+      apex = 1.6;
+      color = '#fb7185';
+      break;
+    case 'wide':
+    case 'noball':
+      dist = 18;
+      apex = 2.4;
+      color = '#fbbf24';
+      break;
+    case 'run':
+      dist = batRuns >= 2 ? 38 : 22;
+      apex = batRuns >= 2 ? 4.8 : 2.5;
+      color = '#e2e8f0';
+      break;
+    default:
+      dist = 10;
+      apex = 1.2;
+      color = '#64748b';
+  }
+
+  return { angle, dist, apex, color };
 }

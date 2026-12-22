@@ -34,4 +34,4 @@ services:
       - key: GEMINI_MODEL_FAST
         value: gemini-3.5-flash-lite
       - key: GEMINI_MODEL_REASONING
-        value: gemini-4-hydrogen
+        value: gemini-3.5-flash-lite

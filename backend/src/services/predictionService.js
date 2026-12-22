@@ -115,15 +115,59 @@ export async function getLeaderboard(limit = 25) {
     .limit(safeLimit)
     .lean();
 
-  return users.map((u, idx) => ({
-    rank: idx + 1,
-    id: u._id.toString(),
-    username: u.username,
-    points: u.points,
-    predictionsCount: u.predictionsCount,
-    exactHits: u.exactHits,
-    adjacentHits: u.adjacentHits,
-    favoriteTeam: u.favoriteTeam,
-    role: u.role,
-  }));
+  // Compute real current hit streaks & settled accuracy from MongoDB Prediction records
+  const userIds = users.map((u) => u._id);
+  let settledRows = [];
+  if (userIds.length) {
+    const query = Prediction.find(
+      { userId: { $in: userIds }, status: 'settled' },
+      { userId: 1, outcome: 1, settledAt: 1, createdAt: 1 }
+    );
+    settledRows =
+      typeof query?.sort === 'function'
+        ? await query.sort({ settledAt: -1, createdAt: -1 }).limit(safeLimit * 20).lean()
+        : await query.lean();
+  }
+  settledRows = (settledRows || []).slice().sort((a, b) => {
+    const ta = new Date(a.settledAt || a.createdAt || 0).getTime();
+    const tb = new Date(b.settledAt || b.createdAt || 0).getTime();
+    return tb - ta;
+  });
+
+  const streakByUser = new Map();
+  const settledCountByUser = new Map();
+  const streakClosed = new Set();
+
+  for (const row of settledRows) {
+    const uid = row.userId.toString();
+    settledCountByUser.set(uid, (settledCountByUser.get(uid) || 0) + 1);
+    if (!streakClosed.has(uid)) {
+      if (row.outcome === 'exact' || row.outcome === 'adjacent') {
+        streakByUser.set(uid, (streakByUser.get(uid) || 0) + 1);
+      } else {
+        streakClosed.add(uid);
+      }
+    }
+  }
+
+  return users.map((u, idx) => {
+    const uid = u._id.toString();
+    const settledCount = settledCountByUser.get(uid) || 0;
+    const hitCount = (u.exactHits || 0) + (u.adjacentHits || 0);
+    const accuracyPct = settledCount > 0 ? Math.min(100, Math.round((hitCount / settledCount) * 100)) : 0;
+
+    return {
+      rank: idx + 1,
+      id: uid,
+      username: u.username,
+      points: u.points,
+      predictionsCount: u.predictionsCount,
+      exactHits: u.exactHits,
+      adjacentHits: u.adjacentHits,
+      streak: streakByUser.get(uid) || 0,
+      accuracyPct,
+      favoriteTeam: u.favoriteTeam,
+      role: u.role,
+    };
+  });
 }
