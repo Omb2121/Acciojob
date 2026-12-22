@@ -112,7 +112,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                       <motion.span
                         layoutId="desktop-nav-active-pill"
                         transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                        className="absolute inset-0 rounded-lg bg-emerald-500 shadow-glow-sm"
+                        className="absolute inset-0 rounded-lg bg-gradient-to-r from-emerald-400 to-teal-400 shadow-glow-sm"
                       />
                     )}
                     <Icon className="relative z-10 h-3.5 w-3.5" />
@@ -312,13 +312,24 @@ export function Layout({ children }: { children: React.ReactNode }) {
             to={to}
             end={end}
             className={({ isActive }) =>
-              `flex min-h-[56px] flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-medium transition ${
-                isActive ? 'text-emerald-400' : 'text-slate-400 hover:text-slate-200'
+              `relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-medium transition ${
+                isActive ? 'text-teal-300' : 'text-slate-400 hover:text-slate-200'
               }`
             }
           >
-            <Icon className="h-4 w-4 shrink-0" />
-            <span className="truncate max-w-full px-0.5">{label}</span>
+            {({ isActive }) => (
+              <>
+                {isActive && (
+                  <motion.span
+                    layoutId="mobile-nav-top-bar"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute top-0 h-[2px] w-8 rounded-full bg-gradient-to-r from-emerald-400 to-cyan-400 shadow-glow-sm"
+                  />
+                )}
+                <Icon className="h-4 w-4 shrink-0" />
+                <span className="truncate max-w-full px-0.5">{label}</span>
+              </>
+            )}
           </NavLink>
         ))}
         <button

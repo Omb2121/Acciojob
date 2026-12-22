@@ -43,7 +43,8 @@ export function RechartsMomentumChart({
   }
 
   return (
-    <div className="broadcast-panel p-5 space-y-3">
+    <div className="broadcast-panel relative overflow-hidden p-5 space-y-3">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-teal-400/70 to-transparent" />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="font-display text-sm font-bold text-white">{title}</h3>
@@ -112,7 +113,8 @@ export function RechartsProgressionChart({
   }
 
   return (
-    <div className="broadcast-panel p-5 space-y-3">
+    <div className="broadcast-panel relative overflow-hidden p-5 space-y-3">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-teal-400/70 to-transparent" />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-display text-sm font-bold text-white">{title}</h3>
         <div className="flex items-center gap-3 text-[10px] text-slate-300">
