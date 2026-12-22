@@ -8,6 +8,7 @@ import { wsHub } from '../services/wsHub.js';
 import { isAiConfigured } from '../services/aiService.js';
 import {
   auditSequenceIntegrity,
+  computeCurrentPartnership,
   computeMomentumSeries,
   computeNextOverForecast,
   computePlayerImpact,
@@ -35,6 +36,7 @@ router.get('/:id/intelligence', async (req, res, next) => {
     const nextOverForecast = computeNextOverForecast(match, balls.slice().reverse());
     const playerImpact = computePlayerImpact(match);
     const momentum = computeMomentumSeries(match, balls);
+    const partnership = computeCurrentPartnership(match, balls);
 
     const inn = match.innings?.[match.currentInnings - 1] || match.innings?.[0];
     const recentEvents = balls
@@ -61,6 +63,7 @@ router.get('/:id/intelligence', async (req, res, next) => {
       nextOverForecast,
       playerImpact,
       momentum,
+      partnership,
       recentEvents,
       generatedAt: new Date().toISOString(),
     });
@@ -137,3 +140,4 @@ router.get('/:id/events/observability', async (req, res, next) => {
 });
 
 export default router;
+

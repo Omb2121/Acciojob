@@ -242,21 +242,32 @@ export function ScoreboardHero({ match, balls }: { match: MatchSummary; balls: B
         </div>
       </div>
 
+      {/* Compact Animated Innings Progress Bar */}
+      <div className="relative mt-5 space-y-1.5">
+        <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+          <span>Innings {inn.number} Progress</span>
+          <span className="stat-mono text-slate-300">
+            {inn.legalBalls} / {match.maxOvers * 6} legal balls ({Math.min(100, Math.round((inn.legalBalls / Math.max(1, match.maxOvers * 6)) * 100))}%)
+          </span>
+        </div>
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+          <motion.div
+            initial={false}
+            animate={{
+              width: `${Math.min(100, (inn.legalBalls / Math.max(1, match.maxOvers * 6)) * 100)}%`,
+            }}
+            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+            className="h-full rounded-full bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400"
+          />
+        </div>
+      </div>
+
       {/* Crease + recent balls */}
-      <div className="relative mt-6 grid gap-4 border-t border-white/10 pt-5 lg:grid-cols-2">
+      <div className="relative mt-5 grid gap-4 border-t border-white/10 pt-5 lg:grid-cols-2">
         <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-2.5 text-xs">
-          <div className="rounded-xl border border-white/10 bg-stadium-950/60 p-3">
-            <span className="block text-[10px] uppercase tracking-wider text-emerald-400">Striker *</span>
-            <span className="mt-0.5 block truncate font-semibold text-white">{inn.striker || '—'}</span>
-          </div>
-          <div className="rounded-xl border border-white/10 bg-stadium-950/60 p-3">
-            <span className="block text-[10px] uppercase tracking-wider text-slate-400">Non-Striker</span>
-            <span className="mt-0.5 block truncate font-semibold text-slate-200">{inn.nonStriker || '—'}</span>
-          </div>
-          <div className="rounded-xl border border-white/10 bg-stadium-950/60 p-3">
-            <span className="block text-[10px] uppercase tracking-wider text-sky-400">Bowler</span>
-            <span className="mt-0.5 block truncate font-semibold text-white">{inn.currentBowler || '—'}</span>
-          </div>
+          <CreasePlayerCard label="Striker *" name={inn.striker || '—'} tone="emerald" />
+          <CreasePlayerCard label="Non-Striker" name={inn.nonStriker || '—'} tone="slate" />
+          <CreasePlayerCard label="Bowler" name={inn.currentBowler || '—'} tone="sky" />
         </div>
 
         <div className="flex flex-col justify-center gap-2">
@@ -342,6 +353,36 @@ export function ScoreboardHero({ match, balls }: { match: MatchSummary; balls: B
   );
 }
 
+function CreasePlayerCard({
+  label,
+  name,
+  tone,
+}: {
+  label: string;
+  name: string;
+  tone: 'emerald' | 'slate' | 'sky';
+}) {
+  const labelColor =
+    tone === 'emerald' ? 'text-emerald-400' : tone === 'sky' ? 'text-sky-400' : 'text-slate-400';
+  return (
+    <div className="rounded-xl border border-white/10 bg-stadium-950/60 p-3 transition hover:border-white/25 hover:bg-stadium-900/70">
+      <span className={`block text-[10px] uppercase tracking-wider ${labelColor}`}>{label}</span>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.span
+          key={name}
+          initial={{ opacity: 0, y: 4 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -4 }}
+          transition={{ duration: 0.2 }}
+          className="mt-0.5 block truncate font-semibold text-white"
+        >
+          {name}
+        </motion.span>
+      </AnimatePresence>
+    </div>
+  );
+}
+
 function MetricTile({
   icon: Icon,
   label,
@@ -362,7 +403,7 @@ function MetricTile({
     slate: 'text-white',
   };
   return (
-    <div className="rounded-2xl border border-white/10 bg-stadium-950/60 px-3.5 py-3 transition hover:border-white/20">
+    <div className="rounded-2xl border border-white/10 bg-stadium-950/60 px-3.5 py-3 transition duration-200 hover:-translate-y-0.5 hover:border-emerald-400/35 hover:bg-stadium-900/75 hover:shadow-glow-sm">
       <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
         <Icon className="h-3 w-3" />
         {label}

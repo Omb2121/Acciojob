@@ -306,3 +306,43 @@ export function auditSequenceIntegrity(ballsAsc = []) {
     gapRanges,
   };
 }
+
+/**
+ * Computes the exact current unbroken partnership strictly from persisted MongoDB ball records.
+ */
+export function computeCurrentPartnership(match, ballsAsc = []) {
+  const inn = match?.innings?.[match.currentInnings - 1] || match?.innings?.[0];
+  if (!inn) return null;
+
+  const innBalls = ballsAsc.filter((b) => b.innings === inn.number);
+  let lastWicketIdx = -1;
+  for (let i = innBalls.length - 1; i >= 0; i -= 1) {
+    if (innBalls[i].isWicket) {
+      lastWicketIdx = i;
+      break;
+    }
+  }
+
+  const standBalls = innBalls.slice(lastWicketIdx + 1);
+  let runs = 0;
+  let legalBalls = 0;
+  let fours = 0;
+  let sixes = 0;
+  for (const b of standBalls) {
+    runs += b.totalRuns ?? b.runs ?? 0;
+    if (b.isLegal) legalBalls += 1;
+    if (b.eventType === 'four') fours += 1;
+    if (b.eventType === 'six') sixes += 1;
+  }
+
+  return {
+    runs,
+    balls: legalBalls,
+    fours,
+    sixes,
+    runRate: legalBalls > 0 ? Number(((runs * 6) / legalBalls).toFixed(2)) : 0,
+    batters: [inn.striker || '—', inn.nonStriker || '—'],
+    sinceSeq: standBalls.length > 0 ? standBalls[0].seq : 0,
+  };
+}
+

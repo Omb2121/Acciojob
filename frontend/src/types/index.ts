@@ -286,6 +286,15 @@ export interface MatchIntelligence {
     momentum: number;
     runRate: number;
   }>;
+  partnership?: {
+    runs: number;
+    balls: number;
+    fours: number;
+    sixes: number;
+    runRate: number;
+    batters: [string, string];
+    sinceSeq: number;
+  } | null;
   recentEvents: Array<{
     seq: number;
     overDisplay: string;
