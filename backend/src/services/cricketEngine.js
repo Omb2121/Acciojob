@@ -279,7 +279,10 @@ function buildSummaryText({ bowler, striker, eventType, batRuns, extraType, extr
  * Returns { nextMatch, ballPayload, completedOver, inningsCompleted, matchCompleted }.
  */
 export function applyDelivery(matchInput, delivery, seq) {
-  const match = structuredClone(matchInput);
+  // Strip MongoDB immutable _id / timestamps before structuredClone so BSON ObjectId
+  // prototypes never degrade into plain { buffer: Uint8Array } objects on $set updates.
+  const { _id: _ignoredId, __v: _ignoredV, createdAt: _c, updatedAt: _u, ...plainInput } = matchInput || {};
+  const match = structuredClone(plainInput);
   const inningsIdx = match.currentInnings - 1;
   const inn = match.innings[inningsIdx];
   if (!inn) {

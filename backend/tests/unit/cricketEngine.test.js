@@ -185,4 +185,20 @@ describe('cricketEngine', () => {
     expect(bowlWin.status).toBe('completed');
     expect(bowlWin.resultText).toMatch(/won by 6 runs/i);
   });
+
+  it('strips MongoDB immutable metadata fields (_id, __v, createdAt, updatedAt) before cloning', () => {
+    const match = {
+      ...createDemoMatchDoc({ matchId: 'bson-safe', maxOvers: 2 }),
+      _id: { buffer: new Uint8Array(12) },
+      __v: 3,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    const res = applyDelivery(match, normalizeForcedOutcome('four'), 1);
+    expect(res.nextMatch._id).toBeUndefined();
+    expect(res.nextMatch.__v).toBeUndefined();
+    expect(res.nextMatch.createdAt).toBeUndefined();
+    expect(res.nextMatch.updatedAt).toBeUndefined();
+    expect(res.nextMatch.innings[0].runs).toBe(4);
+  });
 });

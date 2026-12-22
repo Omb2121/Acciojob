@@ -123,9 +123,10 @@ export async function recordSimulatedBall(matchId, { forcedEvent = null, skipAi 
 
     // PERSIST FIRST — never broadcast an unpersisted ball!
     const savedBall = (await Ball.create(ballPayload)).toObject();
+    const { _id: _ignoredId, ...matchUpdate } = nextMatch;
     const savedMatch = await Match.findOneAndUpdate(
       { matchId },
-      { $set: nextMatch },
+      { $set: matchUpdate },
       { new: true }
     ).lean();
 
