@@ -19,6 +19,8 @@ const whatIfSchema = z.object({
   boundaryBoost: z.number().min(0.5).max(2.0).optional().default(1.0),
   extraWickets: z.number().int().min(0).max(8).optional().default(0),
   runsDelta: z.number().int().min(-40).max(80).optional().default(0),
+  pitchCondition: z.enum(['balanced', 'batting', 'bowling', 'spin']).optional().default('balanced'),
+  bowlingPlan: z.enum(['balanced', 'yorkers', 'bouncers', 'spin-choke']).optional().default('balanced'),
   seed: z.number().int().optional(),
 });
 

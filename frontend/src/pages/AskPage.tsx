@@ -7,10 +7,11 @@ import type { AskResponse } from '../types';
 
 const SAMPLE_QUESTIONS = [
   'What is the current score and run rate?',
-  'How many extras have been bowled so far?',
   'Who is the top scorer and leading wicket-taker?',
-  'How many fours and sixes have been hit?',
-  'What is the highest-scoring over so far?',
+  'Compare the top two batters by runs and strike rate.',
+  'How has the scoring momentum shifted across overs?',
+  'What strategy should the bowling team consider next over?',
+  'How many extras have been bowled so far?',
   'What is tomorrow’s weather forecast and Virat Kohli’s net worth?',
 ];
 
@@ -49,7 +50,7 @@ export function AskPage() {
         </div>
         <h1 className="font-display text-2xl font-bold text-white">Ask Krikbuzz AI</h1>
         <p className="text-xs sm:text-sm text-slate-400">
-          Every fact is calculated directly from persisted ball-by-ball records in MongoDB (seq #1–#{match?.lastSeq || 0}). Unsupported off-match questions are cleanly refused.
+          Every observed fact is calculated directly from persisted ball-by-ball records in MongoDB (seq #1–#{match?.lastSeq || 0}). Analytical commentary is labeled separately from raw database facts, and unsupported off-match questions are cleanly refused.
         </p>
       </div>
 
@@ -133,6 +134,17 @@ export function AskPage() {
               </div>
 
               <p className="text-sm leading-relaxed text-slate-200">{item.answer}</p>
+
+              {!item.refused && (
+                <div className="flex flex-wrap items-center gap-2 text-[10px]">
+                  <span className="rounded-md border border-emerald-400/30 bg-emerald-500/10 px-2 py-0.5 font-semibold uppercase tracking-wider text-emerald-300">
+                    Observed Facts: MongoDB Snapshot
+                  </span>
+                  <span className="rounded-md border border-cyan-400/30 bg-cyan-500/10 px-2 py-0.5 font-semibold uppercase tracking-wider text-cyan-300">
+                    {item.source === 'gemini' ? 'Narrative: Gemini AI (Grounded)' : 'Narrative: Deterministic Template'}
+                  </span>
+                </div>
+              )}
 
               {item.facts && (
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">

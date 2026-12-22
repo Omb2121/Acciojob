@@ -475,11 +475,30 @@ export function runBallForkWhatIf(matchSnapshot, storedBalls, params = {}) {
  * Slider-based scenario What-If Monte Carlo Engine (kept for full backward compatibility).
  * Works ONLY on a cloned immutable snapshot — NEVER touches MongoDB or live match state.
  */
+const PITCH_MODIFIERS = {
+  balanced: { agg: 1.0, wkt: 1.0, bnd: 1.0, label: 'Balanced Deck' },
+  batting: { agg: 1.14, wkt: 0.84, bnd: 1.24, label: 'Flat Batting Track' },
+  bowling: { agg: 0.88, wkt: 1.26, bnd: 0.82, label: 'Green Seamer' },
+  spin: { agg: 0.86, wkt: 1.18, bnd: 0.78, label: 'Dry Turning Pitch' },
+};
+
+const BOWLING_MODIFIERS = {
+  balanced: { agg: 1.0, wkt: 1.0, bnd: 1.0, label: 'Standard Rotation' },
+  yorkers: { agg: 0.84, wkt: 1.14, bnd: 0.76, label: 'Death Yorkers' },
+  bouncers: { agg: 1.08, wkt: 1.28, bnd: 1.14, label: 'Short / Hard Lengths' },
+  'spin-choke': { agg: 0.82, wkt: 1.1, bnd: 0.72, label: 'Spin Choke' },
+};
+
 export function runWhatIfSimulation(matchSnapshot, params = {}) {
   const frozen = structuredClone(matchSnapshot);
   const inn = frozen.innings[frozen.currentInnings - 1] || frozen.innings[0];
   const maxOvers = frozen.maxOvers || 20;
   const maxLegalBalls = maxOvers * 6;
+
+  const pitchKey = PITCH_MODIFIERS[params.pitchCondition] ? params.pitchCondition : 'balanced';
+  const bowlKey = BOWLING_MODIFIERS[params.bowlingPlan] ? params.bowlingPlan : 'balanced';
+  const pitch = PITCH_MODIFIERS[pitchKey];
+  const bowl = BOWLING_MODIFIERS[bowlKey];
 
   const iterations = Math.min(5000, Math.max(100, Number.parseInt(params.iterations ?? 1000, 10) || 1000));
   const aggressiveness = Math.min(1.8, Math.max(0.5, Number(params.aggressiveness ?? 1.15)));
@@ -487,6 +506,10 @@ export function runWhatIfSimulation(matchSnapshot, params = {}) {
   const boundaryBoost = Math.min(2.0, Math.max(0.5, Number(params.boundaryBoost ?? 1.0)));
   const extraWickets = Math.min(8, Math.max(0, Number.parseInt(params.extraWickets ?? 0, 10) || 0));
   const runsDelta = Math.min(80, Math.max(-40, Number.parseInt(params.runsDelta ?? 0, 10) || 0));
+
+  const effectiveAgg = Math.min(2.2, Math.max(0.45, aggressiveness * pitch.agg * bowl.agg));
+  const effectiveWkt = Math.min(2.4, Math.max(0.45, wicketRisk * pitch.wkt * bowl.wkt));
+  const effectiveBnd = Math.min(2.4, Math.max(0.45, boundaryBoost * pitch.bnd * bowl.bnd));
 
   const startRuns = Math.max(0, inn.runs + runsDelta);
   const startWickets = Math.min(10, inn.wickets + extraWickets);
@@ -525,9 +548,9 @@ export function runWhatIfSimulation(matchSnapshot, params = {}) {
       startLegalBalls,
       maxLegalBalls,
       target,
-      aggressiveness,
-      wicketRisk,
-      boundaryBoost,
+      aggressiveness: effectiveAgg,
+      wicketRisk: effectiveWkt,
+      boundaryBoost: effectiveBnd,
       rng: mulberry32((baseSeed + i * 7919) >>> 0),
     });
     scenarioScores.push(res.finalRuns);
@@ -584,6 +607,8 @@ export function runWhatIfSimulation(matchSnapshot, params = {}) {
       boundaryBoost,
       extraWickets,
       runsDelta,
+      pitchCondition: pitchKey,
+      bowlingPlan: bowlKey,
     },
     reproducibility: {
       seed: baseSeed,

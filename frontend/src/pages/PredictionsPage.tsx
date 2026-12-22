@@ -1,10 +1,11 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle2, Clock, Lock, Trophy } from 'lucide-react';
+import { CheckCircle2, Clock, Lock, Sparkles, Trophy } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useMatch } from '../context/MatchContext';
 import { apiRequest } from '../lib/api';
 import { ErrorBanner } from '../components/StatusStates';
+import { RechartsBucketProbChart } from '../components/RechartsAnalytics';
 import type { PredictionBucket, PredictionRecord } from '../types';
 
 const BUCKETS: Array<{ value: PredictionBucket; label: string; hint: string }> = [
@@ -15,8 +16,9 @@ const BUCKETS: Array<{ value: PredictionBucket; label: string; hint: string }> =
 
 export function PredictionsPage() {
   const { user, refreshUser } = useAuth();
-  const { match, leaderboard, refreshLeaderboard, matchId } = useMatch();
+  const { match, intelligence, leaderboard, refreshLeaderboard, matchId } = useMatch();
   const inn = match?.activeInnings;
+  const forecast = intelligence?.nextOverForecast;
 
   const [selectedOver, setSelectedOver] = useState<number>(1);
   const [selectedBucket, setSelectedBucket] = useState<PredictionBucket>('6-10');
@@ -97,6 +99,22 @@ export function PredictionsPage() {
     ? Array.from({ length: Math.max(0, match.maxOvers - openOver + 1) }, (_, i) => openOver + i).slice(0, 6)
     : [];
 
+  const settledMine = myPredictions.filter((p) => p.status === 'settled');
+  const exactMine = settledMine.filter((p) => p.outcome === 'exact').length;
+  const adjMine = settledMine.filter((p) => p.outcome === 'adjacent').length;
+  const avgPts = settledMine.length > 0
+    ? (settledMine.reduce((s, p) => s + (p.pointsAwarded || 0), 0) / settledMine.length).toFixed(1)
+    : '0.0';
+  const hitRate = settledMine.length > 0
+    ? Math.round(((exactMine + adjMine) / settledMine.length) * 100)
+    : 0;
+
+  const chartData = BUCKETS.map((b) => {
+    const modelPct = forecast?.buckets.find((x) => x.bucket === b.value)?.probabilityPct ?? 0;
+    const crowdPct = summary.total > 0 ? Math.round((summary.counts[b.value] / summary.total) * 100) : 0;
+    return { label: b.label, modelPct, crowdPct };
+  });
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -112,6 +130,46 @@ export function PredictionsPage() {
           </span>
         )}
       </div>
+
+      {/* Intelligent Next-Over Probability Strip */}
+      {forecast && (
+        <div className="broadcast-panel p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-emerald-400" />
+              <h2 className="font-display text-sm font-bold text-white">
+                Model Forecast — Over {forecast.targetOver} ({forecast.phase})
+              </h2>
+            </div>
+            <span className="text-[10px] uppercase tracking-wider text-slate-400">
+              Statistical Estimate (Not Guaranteed)
+            </span>
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-12 lg:items-center">
+            <div className="lg:col-span-5 grid grid-cols-3 gap-2.5">
+              <div className="rounded-xl border border-white/10 bg-stadium-950/70 p-3">
+                <span className="block text-[10px] uppercase tracking-wider text-slate-400">Expected Runs</span>
+                <span className="stat-mono text-xl font-bold text-emerald-300">{forecast.expectedRuns}</span>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-stadium-950/70 p-3">
+                <span className="block text-[10px] uppercase tracking-wider text-slate-400">Wicket Risk</span>
+                <span className="stat-mono text-xl font-bold text-amber-300">{forecast.wicketProbabilityPct}%</span>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-stadium-950/70 p-3">
+                <span className="block text-[10px] uppercase tracking-wider text-slate-400">Score Range</span>
+                <span className="stat-mono text-base font-bold text-cyan-300">
+                  {forecast.projectedRange.low}–{forecast.projectedRange.high}
+                </span>
+              </div>
+            </div>
+            <div className="lg:col-span-7">
+              <RechartsBucketProbChart data={chartData} />
+            </div>
+          </div>
+          <p className="text-[11px] text-slate-400">{forecast.modelNote}</p>
+        </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-5">
         {/* Prediction form */}
@@ -214,10 +272,27 @@ export function PredictionsPage() {
             )}
           </div>
 
-          {/* Personal history */}
+          {/* Personal history + performance analytics */}
           {user && (
-            <div className="glass-panel p-5 space-y-3">
-              <h3 className="font-display text-base font-semibold text-white">Your Predictions</h3>
+            <div className="glass-panel p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-display text-base font-semibold text-white">Your Predictions & Accuracy</h3>
+                <span className="stat-mono text-xs text-emerald-300">{user.points} total pts</span>
+              </div>
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="rounded-xl border border-white/10 bg-stadium-950/60 p-2.5">
+                  <span className="block text-[10px] uppercase text-slate-400">Hit Rate</span>
+                  <span className="stat-mono text-base font-bold text-emerald-300">{hitRate}%</span>
+                </div>
+                <div className="rounded-xl border border-white/10 bg-stadium-950/60 p-2.5">
+                  <span className="block text-[10px] uppercase text-slate-400">Exact / Adj</span>
+                  <span className="stat-mono text-base font-bold text-cyan-300">{exactMine} / {adjMine}</span>
+                </div>
+                <div className="rounded-xl border border-white/10 bg-stadium-950/60 p-2.5">
+                  <span className="block text-[10px] uppercase text-slate-400">Avg Pts / Ov</span>
+                  <span className="stat-mono text-base font-bold text-white">{avgPts}</span>
+                </div>
+              </div>
               {myPredictions.length === 0 ? (
                 <p className="text-xs text-slate-400">You have not placed any predictions yet.</p>
               ) : (

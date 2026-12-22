@@ -61,6 +61,8 @@ export function WhatIfLabPage() {
   const [boundaryBoost, setBoundaryBoost] = useState(1.35);
   const [extraWickets, setExtraWickets] = useState(0);
   const [runsDelta, setRunsDelta] = useState(0);
+  const [pitchCondition, setPitchCondition] = useState<'balanced' | 'batting' | 'bowling' | 'spin'>('balanced');
+  const [bowlingPlan, setBowlingPlan] = useState<'balanced' | 'yorkers' | 'bouncers' | 'spin-choke'>('balanced');
 
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -124,6 +126,8 @@ export function WhatIfLabPage() {
           boundaryBoost: override?.boundaryBoost ?? boundaryBoost,
           extraWickets: override?.extraWickets ?? extraWickets,
           runsDelta: override?.runsDelta ?? runsDelta,
+          pitchCondition,
+          bowlingPlan,
         }),
       });
       setResult(data);
@@ -349,6 +353,59 @@ export function WhatIfLabPage() {
               <SliderRow label="Boundary Frequency" value={boundaryBoost} min={0.5} max={2.0} step={0.05} suffix="x" onChange={setBoundaryBoost} />
               <SliderRow label="Instant Wickets Shock" value={extraWickets} min={0} max={6} step={1} suffix=" wkts" onChange={setExtraWickets} />
               <SliderRow label="Hypothetical Runs Delta" value={runsDelta} min={-30} max={50} step={2} suffix=" runs" onChange={setRunsDelta} />
+
+              <div className="space-y-1.5 border-t border-white/10 pt-3">
+                <span className="block text-xs font-medium text-slate-300">Pitch Condition</span>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {([
+                    { id: 'balanced', label: 'Balanced' },
+                    { id: 'batting', label: 'Flat Batting' },
+                    { id: 'bowling', label: 'Green Seamer' },
+                    { id: 'spin', label: 'Dry Turn' },
+                  ] as const).map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      aria-pressed={pitchCondition === p.id}
+                      onClick={() => setPitchCondition(p.id)}
+                      className={`rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition ${
+                        pitchCondition === p.id
+                          ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200'
+                          : 'border-white/10 bg-stadium-950/60 text-slate-300 hover:border-white/25'
+                      }`}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <span className="block text-xs font-medium text-slate-300">Bowling Strategy</span>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {([
+                    { id: 'balanced', label: 'Standard' },
+                    { id: 'yorkers', label: 'Death Yorkers' },
+                    { id: 'bouncers', label: 'Hard Lengths' },
+                    { id: 'spin-choke', label: 'Spin Choke' },
+                  ] as const).map((bp) => (
+                    <button
+                      key={bp.id}
+                      type="button"
+                      aria-pressed={bowlingPlan === bp.id}
+                      onClick={() => setBowlingPlan(bp.id)}
+                      className={`rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition ${
+                        bowlingPlan === bp.id
+                          ? 'border-cyan-400 bg-cyan-500/20 text-cyan-200'
+                          : 'border-white/10 bg-stadium-950/60 text-slate-300 hover:border-white/25'
+                      }`}
+                    >
+                      {bp.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <button type="button" disabled={running} onClick={() => runScenario()} className="btn-primary w-full">
                 {running ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
                 Run 1,000 Scenario Simulations

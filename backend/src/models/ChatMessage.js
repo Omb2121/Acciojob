@@ -12,6 +12,14 @@ const chatMessageSchema = new mongoose.Schema(
       source: { type: String, enum: ['gemini', 'fallback', 'rule'], default: 'fallback' },
       confidence: { type: Number, default: 1 },
     },
+    reactions: {
+      type: mongoose.Schema.Types.Mixed,
+      default: {},
+    },
+    reactedUsers: {
+      type: [String],
+      default: [],
+    },
   },
   {
     timestamps: true,

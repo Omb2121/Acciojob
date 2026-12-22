@@ -114,7 +114,8 @@ describe('Full AI Audit: Non-blocking Commentary, Ask the Match, Prompt Injectio
   });
 
   it('answers top scorer, total runs, wickets, batter stats, and last-over stats from MongoDB records', async () => {
-    // Use deterministic grounded fallback (no AI key) to verify backend calculations directly
+    // Force deterministic grounded fallback (null client) so test stays hermetic even when backend/.env has a live GEMINI_API_KEY
+    setAiClientFactory(() => null);
     const qTop = await request(app).post('/api/matches/demo/ask').send({ question: 'Who is the top scorer?' });
     expect(qTop.status).toBe(200);
     expect(qTop.body.supported).toBe(true);

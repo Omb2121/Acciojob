@@ -1,11 +1,24 @@
 import { getWsBase } from './api';
-import type { BallRecord, ChatMessage, LeaderboardEntry, MatchSummary, WsStatus } from '../types';
+import type { BallRecord, ChatMessage, LeaderboardEntry, MatchSummary, PollRecord, WsStatus } from '../types';
 
 export interface WsCallbacks {
-  onStatus: (status: WsStatus, meta?: { attempt?: number; lastSeq?: number; replayed?: number }) => void;
+  onStatus: (
+    status: WsStatus,
+    meta?: {
+      attempt?: number;
+      lastSeq?: number;
+      replayed?: number;
+      buffered?: number;
+      since?: number;
+      highWaterMark?: number;
+      reconnectCount?: number;
+    }
+  ) => void;
   onBall: (frame: { type: 'ball'; seq: number; replayed?: boolean; ball: BallRecord; summary?: MatchSummary | null }) => void;
   onCommentaryUpdate: (frame: { seq: number; commentary: string; commentarySource: 'gemini' | 'fallback'; aiStatus: 'completed' | 'failed' }) => void;
   onChatMessage: (msg: ChatMessage) => void;
+  onChatReaction?: (frame: { messageId: string; reactions: Record<string, number> }) => void;
+  onPollUpdate?: (frame: { poll: PollRecord }) => void;
   onPredictionsSettled: (frame: { innings: number; overNumber: number; actualRuns: number; settledCount: number; leaderboard: LeaderboardEntry[] }) => void;
   onMatchReset: (frame: { seasonRound: number; lastSeq: number; summary: MatchSummary }) => void;
 }
@@ -20,6 +33,7 @@ export class CricketWsClient {
   private ws: WebSocket | null = null;
   private lastSeq = 0;
   private attempt = 0;
+  private reconnectCount = 0;
   private closedManually = false;
   private reconnectTimer: number | null = null;
   private pingTimer: number | null = null;
@@ -73,11 +87,19 @@ export class CricketWsClient {
           this.callbacks.onStatus('live', {
             lastSeq: this.lastSeq,
             replayed: msg.replayedCount || 0,
+            buffered: msg.bufferedCount || 0,
+            since: msg.since ?? 0,
+            highWaterMark: msg.highWaterMark ?? this.lastSeq,
+            reconnectCount: this.reconnectCount,
           });
         } else if (msg.type === 'commentary_update') {
           this.callbacks.onCommentaryUpdate(msg);
         } else if (msg.type === 'chat' && msg.message) {
           this.callbacks.onChatMessage(msg.message);
+        } else if (msg.type === 'chat_reaction' && msg.messageId) {
+          this.callbacks.onChatReaction?.(msg);
+        } else if (msg.type === 'poll_update' && msg.poll) {
+          this.callbacks.onPollUpdate?.(msg);
         } else if (msg.type === 'predictions_settled') {
           this.callbacks.onPredictionsSettled(msg);
         } else if (msg.type === 'match_round_reset') {
@@ -100,8 +122,13 @@ export class CricketWsClient {
         return;
       }
       this.attempt += 1;
+      this.reconnectCount += 1;
       const delay = Math.min(10_000, 600 * Math.pow(1.6, this.attempt - 1));
-      this.callbacks.onStatus('reconnecting', { attempt: this.attempt, lastSeq: this.lastSeq });
+      this.callbacks.onStatus('reconnecting', {
+        attempt: this.attempt,
+        lastSeq: this.lastSeq,
+        reconnectCount: this.reconnectCount,
+      });
       this.reconnectTimer = window.setTimeout(() => this._openSocket(), delay);
     };
   }

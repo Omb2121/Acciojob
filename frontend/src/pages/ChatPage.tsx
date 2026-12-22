@@ -1,19 +1,46 @@
 import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import { MessageSquare, Send, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { BarChart2, MessageSquare, Plus, Send, ShieldAlert, ShieldCheck, Users } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useMatch } from '../context/MatchContext';
 import { ApiError, apiRequest } from '../lib/api';
-import type { ChatMessage } from '../types';
+import { LiveBeacon, useBallImpactBurst } from '../components/BroadcastMotion';
+import type { ChatMessage, PollRecord } from '../types';
+
+const REACTION_EMOJIS = ['🔥', '🎉', '👏', '😱'] as const;
 
 export function ChatPage() {
   const { user } = useAuth();
-  const { chatMessages, appendChatMessage, matchId, wsStatus } = useMatch();
+  const {
+    chatMessages,
+    polls,
+    onlineFans,
+    balls,
+    appendChatMessage,
+    updateMessageReactions,
+    upsertPoll,
+    refreshCommunity,
+    matchId,
+    wsStatus,
+  } = useMatch();
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [remaining, setRemaining] = useState<number>(5);
   const [notice, setNotice] = useState<{ status: '422' | '429' | 'err'; text: string } | null>(null);
+  const [showPollForm, setShowPollForm] = useState(false);
+  const [pollQ, setPollQ] = useState('');
+  const [pollOpt1, setPollOpt1] = useState('');
+  const [pollOpt2, setPollOpt2] = useState('');
+  const [pollBusy, setPollBusy] = useState(false);
+  const [pollError, setPollError] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
+
+  const liveBurst = useBallImpactBurst(balls[0] || null);
+
+  useEffect(() => {
+    refreshCommunity();
+  }, [refreshCommunity]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -56,131 +83,346 @@ export function ChatPage() {
     }
   }
 
+  async function handleReact(msgId: string, emoji: string) {
+    if (!user) {
+      setNotice({ status: 'err', text: 'Sign in to react to messages.' });
+      return;
+    }
+    try {
+      const res = await apiRequest<{ messageId: string; reactions: Record<string, number> }>(
+        `/api/matches/${matchId}/chat/${msgId}/react`,
+        { method: 'POST', body: JSON.stringify({ emoji }) }
+      );
+      updateMessageReactions(res.messageId, res.reactions);
+    } catch {
+      // ignore transient error
+    }
+  }
+
+  async function handleCreatePoll(e: React.FormEvent) {
+    e.preventDefault();
+    setPollError(null);
+    const options = [pollOpt1.trim(), pollOpt2.trim()].filter(Boolean);
+    if (pollQ.trim().length < 5 || options.length < 2) {
+      setPollError('Enter a question (5+ chars) and two options.');
+      return;
+    }
+    setPollBusy(true);
+    try {
+      const res = await apiRequest<{ poll: PollRecord }>(`/api/matches/${matchId}/polls`, {
+        method: 'POST',
+        body: JSON.stringify({ question: pollQ.trim(), options }),
+      });
+      upsertPoll(res.poll);
+      setPollQ('');
+      setPollOpt1('');
+      setPollOpt2('');
+      setShowPollForm(false);
+    } catch (err) {
+      setPollError(err instanceof Error ? err.message : 'Unable to create poll.');
+    } finally {
+      setPollBusy(false);
+    }
+  }
+
+  async function handleVote(pollId: string, optionId: string) {
+    if (!user) {
+      setPollError('Sign in to vote in live polls.');
+      return;
+    }
+    setPollError(null);
+    try {
+      const res = await apiRequest<{ poll: PollRecord }>(`/api/matches/${matchId}/polls/${pollId}/vote`, {
+        method: 'POST',
+        body: JSON.stringify({ optionId }),
+      });
+      upsertPoll(res.poll);
+    } catch (err) {
+      setPollError(err instanceof Error ? err.message : 'Vote rejected.');
+    }
+  }
+
   return (
-    <div className="mx-auto max-w-4xl space-y-5">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold text-white">Realtime Fan Chat</h1>
+          <h1 className="font-display text-2xl font-bold text-white">Fan Community & Lounge</h1>
           <p className="text-xs text-slate-400">
-            Rate-limited to <strong className="text-white">5 messages / 10 seconds</strong> • Abusive content blocked with <strong className="text-rose-300">HTTP 422</strong>
+            Rate-limited <strong className="text-white">5 msg / 10s</strong> • AI moderation (<strong className="text-rose-300">HTTP 422</strong>) • Zero fake users or conversations
           </p>
         </div>
-        <div className="flex items-center gap-2 text-xs">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/35 bg-cyan-500/10 px-3 py-1 text-cyan-200 stat-mono">
+            <Users className="h-3.5 w-3.5" />
+            {onlineFans} connected
+          </span>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-1 text-emerald-300">
             <ShieldCheck className="h-3.5 w-3.5" />
             AI Guard Active
           </span>
-          <span className="stat-mono rounded-full border border-white/10 bg-white/5 px-3 py-1 text-slate-300">
+          <span className="inline-flex items-center gap-1.5 stat-mono rounded-full border border-white/10 bg-white/5 px-3 py-1 text-slate-300">
+            <LiveBeacon tone={wsStatus === 'live' ? 'emerald' : 'amber'} active={wsStatus !== 'offline'} size="xs" />
             WS: {wsStatus}
           </span>
         </div>
       </div>
 
-      <div className="broadcast-panel relative flex flex-col overflow-hidden h-[calc(100vh-230px)] min-h-[420px] max-h-[600px]">
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-cyan-400/60 via-emerald-400/80 to-transparent" />
-        <div className="flex items-center justify-between border-b border-white/10 bg-stadium-850/70 px-5 py-3 text-xs">
-          <div className="flex items-center gap-2 text-slate-200 font-semibold">
-            <MessageSquare className="h-4 w-4 text-emerald-400" />
-            Stadium Lounge • #{matchId}
-          </div>
-          <span className="stat-mono text-slate-400">{chatMessages.length} messages</span>
-        </div>
+      {/* Real-event Boundary / Wicket Reaction Flash */}
+      <AnimatePresence mode="wait">
+        {liveBurst && (
+          <motion.div
+            key={`chat-burst-${liveBurst.seq}`}
+            initial={{ opacity: 0, y: -6, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.28 }}
+            className={`rounded-xl border px-4 py-2 text-xs font-bold flex items-center justify-between ${
+              liveBurst.eventType === 'wicket'
+                ? 'border-rose-400/50 bg-rose-500/15 text-rose-200'
+                : liveBurst.eventType === 'six'
+                ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-200 shadow-glow-sm'
+                : 'border-cyan-400/50 bg-cyan-500/15 text-cyan-200'
+            }`}
+          >
+            <span>
+              {liveBurst.eventType === 'wicket'
+                ? `WICKET ON BALL #${liveBurst.seq}! React below in the lounge.`
+                : liveBurst.eventType === 'six'
+                ? `MAXIMUM (6) ON BALL #${liveBurst.seq}! Drop a 🔥 reaction.`
+                : `BOUNDARY (4) ON BALL #${liveBurst.seq}!`}
+            </span>
+            <span className="stat-mono text-[10px] opacity-80">Live Event</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-        <div className="flex-1 overflow-y-auto p-4 space-y-3" role="log" aria-live="polite">
-          {chatMessages.length === 0 ? (
-            <div className="flex h-full items-center justify-center text-center text-xs text-slate-500">
-              No fan chat yet. Say hello and cheer for your team!
+      <div className="grid gap-5 lg:grid-cols-12">
+        {/* Live Chat Panel */}
+        <div className="lg:col-span-8 broadcast-panel relative flex flex-col overflow-hidden h-[calc(100vh-250px)] min-h-[420px] max-h-[620px]">
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-cyan-400/60 via-emerald-400/80 to-transparent" />
+          <div className="flex items-center justify-between border-b border-white/10 bg-stadium-850/70 px-5 py-3 text-xs">
+            <div className="flex items-center gap-2 text-slate-200 font-semibold">
+              <MessageSquare className="h-4 w-4 text-emerald-400" />
+              Stadium Lounge • #{matchId}
             </div>
-          ) : (
-            chatMessages.map((m) => {
-              const mine = user?.id === m.userId;
-              const initials = m.username.slice(0, 2).toUpperCase();
-              return (
-                <div key={m.id} className={`flex items-end gap-2.5 ${mine ? 'flex-row-reverse' : 'flex-row'}`}>
-                  <div
-                    aria-hidden="true"
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-[11px] font-bold ${
-                      m.role === 'admin'
-                        ? 'border-amber-400/50 bg-amber-500/20 text-amber-200'
-                        : mine
-                        ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-200'
-                        : 'border-cyan-400/35 bg-cyan-500/15 text-cyan-200'
-                    }`}
-                  >
-                    {initials}
-                  </div>
-                  <div className={`flex flex-col max-w-[78%] ${mine ? 'items-end' : 'items-start'}`}>
-                    <div className="mb-1 flex items-center gap-1.5 text-[11px] text-slate-400">
-                      <span className="font-semibold text-slate-200">{m.username}</span>
-                      {m.role === 'admin' && (
-                        <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-bold uppercase text-amber-300">
-                          Admin
-                        </span>
-                      )}
-                      <span className="stat-mono text-[10px] text-slate-400">
-                        {new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-                      </span>
-                    </div>
+            <span className="stat-mono text-slate-400">{chatMessages.length} real messages</span>
+          </div>
+
+          <div className="flex-1 overflow-y-auto p-4 space-y-3" role="log" aria-live="polite">
+            {chatMessages.length === 0 ? (
+              <div className="flex h-full flex-col items-center justify-center gap-2 text-center px-6">
+                <MessageSquare className="h-9 w-9 text-emerald-400/50" />
+                <p className="font-display text-sm font-semibold text-slate-200">The stadium lounge is quiet — kick it off!</p>
+                <p className="max-w-sm text-xs text-slate-400">
+                  No fake bots or seeded chatter here. Every message is sent by an authenticated fan, moderated before save, and delivered via WebSocket.
+                </p>
+              </div>
+            ) : (
+              chatMessages.map((m) => {
+                const mine = user?.id === m.userId;
+                const initials = m.username.slice(0, 2).toUpperCase();
+                const rx = m.reactions || {};
+                return (
+                  <div key={m.id} className={`flex items-end gap-2.5 ${mine ? 'flex-row-reverse' : 'flex-row'}`}>
                     <div
-                      className={`rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
-                        mine
-                          ? 'bg-emerald-500/20 border border-emerald-400/40 text-emerald-50'
-                          : 'bg-stadium-950/80 border border-white/10 text-slate-100'
+                      aria-hidden="true"
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-[11px] font-bold ${
+                        m.role === 'admin'
+                          ? 'border-amber-400/50 bg-amber-500/20 text-amber-200'
+                          : mine
+                          ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-200'
+                          : 'border-cyan-400/35 bg-cyan-500/15 text-cyan-200'
                       }`}
                     >
-                      {m.text}
+                      {initials}
+                    </div>
+                    <div className={`flex flex-col max-w-[80%] ${mine ? 'items-end' : 'items-start'}`}>
+                      <div className="mb-1 flex items-center gap-1.5 text-[11px] text-slate-400">
+                        <span className="font-semibold text-slate-200">{m.username}</span>
+                        {m.role === 'admin' && (
+                          <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-bold uppercase text-amber-300">
+                            Admin
+                          </span>
+                        )}
+                        <span className="stat-mono text-[10px] text-slate-400">
+                          {new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                        </span>
+                      </div>
+                      <div
+                        className={`rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
+                          mine
+                            ? 'bg-emerald-500/20 border border-emerald-400/40 text-emerald-50'
+                            : 'bg-stadium-950/80 border border-white/10 text-slate-100'
+                        }`}
+                      >
+                        {m.text}
+                      </div>
+                      {/* Real persisted emoji reactions */}
+                      <div className="mt-1 flex flex-wrap items-center gap-1">
+                        {REACTION_EMOJIS.map((emoji) => {
+                          const count = rx[emoji] || 0;
+                          return (
+                            <button
+                              key={emoji}
+                              type="button"
+                              onClick={() => handleReact(m.id, emoji)}
+                              aria-label={`React with ${emoji}`}
+                              className={`inline-flex items-center gap-0.5 rounded-full border px-1.5 py-0.5 text-[10px] transition ${
+                                count > 0
+                                  ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200'
+                                  : 'border-white/10 bg-white/[0.03] text-slate-400 hover:border-white/25'
+                              }`}
+                            >
+                              <span>{emoji}</span>
+                              {count > 0 && <span className="stat-mono font-bold">{count}</span>}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
-                </div>
-              );
-            })
-          )}
-          <div ref={endRef} />
+                );
+              })
+            )}
+            <div ref={endRef} />
+          </div>
+
+          <div className="border-t border-white/10 bg-stadium-950/70 p-4 space-y-2.5">
+            {notice && (
+              <div
+                role="alert"
+                className={`flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-medium ${
+                  notice.status === '422'
+                    ? 'border-rose-500/45 bg-rose-500/15 text-rose-200'
+                    : 'border-amber-500/45 bg-amber-500/15 text-amber-200'
+                }`}
+              >
+                <ShieldAlert className="h-4 w-4 shrink-0" />
+                <span>{notice.text}</span>
+              </div>
+            )}
+
+            {!user ? (
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-xs text-slate-400">Sign in to post messages, react, and vote in live polls.</span>
+                <Link to="/auth" className="btn-primary !py-2 !text-xs">Sign In</Link>
+              </div>
+            ) : (
+              <form onSubmit={handleSend} className="flex items-center gap-2.5">
+                <input
+                  type="text"
+                  maxLength={400}
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  placeholder="Send a message (max 5 per 10s, respectful cricket banter)..."
+                  aria-label="Chat message"
+                  className="input-field flex-1"
+                />
+                <button type="submit" disabled={sending || !text.trim()} className="btn-primary shrink-0">
+                  <Send className="h-4 w-4" />
+                  Send
+                </button>
+              </form>
+            )}
+            {user && (
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400">
+                <span>Moderated before save & broadcast — blocked messages never reach other fans.</span>
+                <span className="stat-mono font-semibold text-slate-300">Window quota: {remaining}/5</span>
+              </div>
+            )}
+          </div>
         </div>
 
-        <div className="border-t border-white/10 bg-stadium-950/70 p-4 space-y-2.5">
-          {notice && (
-            <div
-              role="alert"
-              className={`flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-medium ${
-                notice.status === '422'
-                  ? 'border-rose-500/45 bg-rose-500/15 text-rose-200'
-                  : 'border-amber-500/45 bg-amber-500/15 text-amber-200'
-              }`}
-            >
-              <ShieldAlert className="h-4 w-4 shrink-0" />
-              <span>{notice.text}</span>
+        {/* Live Match Polls Column */}
+        <div className="lg:col-span-4 space-y-4">
+          <div className="broadcast-panel p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <BarChart2 className="h-4 w-4 text-cyan-400" />
+                <h2 className="font-display text-sm font-bold text-white">Live Match Polls</h2>
+              </div>
+              {user && (
+                <button
+                  type="button"
+                  onClick={() => setShowPollForm((v) => !v)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2 py-1 text-[10px] font-semibold text-emerald-300 hover:border-emerald-400/40"
+                >
+                  <Plus className="h-3 w-3" />
+                  New Poll
+                </button>
+              )}
             </div>
-          )}
 
-          {!user ? (
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-xs text-slate-400">Sign in to post messages in the live stadium lounge.</span>
-              <Link to="/auth" className="btn-primary !py-2 !text-xs">Sign In</Link>
-            </div>
-          ) : (
-            <form onSubmit={handleSend} className="flex items-center gap-2.5">
-              <input
-                type="text"
-                maxLength={400}
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                placeholder="Send a message (max 5 per 10s, respectful cricket banter)..."
-                aria-label="Chat message"
-                className="input-field flex-1"
-              />
-              <button type="submit" disabled={sending || !text.trim()} className="btn-primary shrink-0">
-                <Send className="h-4 w-4" />
-                Send
-              </button>
-            </form>
-          )}
-          {user && (
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400">
-              <span>Moderated before save & broadcast — blocked messages never reach other fans.</span>
-              <span className="stat-mono font-semibold text-slate-300">Window quota: {remaining}/5</span>
-            </div>
-          )}
+            {showPollForm && (
+              <form onSubmit={handleCreatePoll} className="space-y-2 rounded-xl border border-white/10 bg-stadium-950/75 p-3">
+                <input
+                  type="text"
+                  value={pollQ}
+                  onChange={(e) => setPollQ(e.target.value)}
+                  placeholder="Poll question (e.g. Next wicket in 2 overs?)"
+                  className="input-field !py-1.5 !text-xs"
+                />
+                <input
+                  type="text"
+                  value={pollOpt1}
+                  onChange={(e) => setPollOpt1(e.target.value)}
+                  placeholder="Option 1"
+                  className="input-field !py-1.5 !text-xs"
+                />
+                <input
+                  type="text"
+                  value={pollOpt2}
+                  onChange={(e) => setPollOpt2(e.target.value)}
+                  placeholder="Option 2"
+                  className="input-field !py-1.5 !text-xs"
+                />
+                <button type="submit" disabled={pollBusy} className="btn-primary w-full !py-1.5 !text-xs">
+                  {pollBusy ? 'Creating...' : 'Launch Poll'}
+                </button>
+              </form>
+            )}
+
+            {pollError && <p className="text-[11px] text-rose-300">{pollError}</p>}
+
+            {polls.length === 0 ? (
+              <p className="py-6 text-center text-xs text-slate-400">
+                No polls yet. {user ? 'Click "New Poll" to ask fellow fans!' : 'Sign in to create or vote on live polls.'}
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {polls.map((poll) => (
+                  <div key={poll.id} className="rounded-xl border border-white/10 bg-stadium-950/65 p-3 space-y-2">
+                    <p className="text-xs font-semibold text-white">{poll.question}</p>
+                    <div className="space-y-1.5">
+                      {poll.options.map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => handleVote(poll.id, opt.id)}
+                          className="relative w-full overflow-hidden rounded-lg border border-white/10 bg-stadium-900/70 px-3 py-2 text-left text-xs transition hover:border-emerald-400/45"
+                        >
+                          <div
+                            className="absolute inset-y-0 left-0 bg-emerald-500/20 transition-all duration-300"
+                            style={{ width: `${opt.pct}%` }}
+                          />
+                          <div className="relative flex items-center justify-between gap-2">
+                            <span className="text-slate-100">{opt.label}</span>
+                            <span className="stat-mono text-[11px] font-bold text-emerald-300">
+                              {opt.pct}% ({opt.votes})
+                            </span>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                    <div className="flex items-center justify-between text-[10px] text-slate-400">
+                      <span>By {poll.createdByUsername}</span>
+                      <span className="stat-mono">{poll.totalVotes} vote{poll.totalVotes === 1 ? '' : 's'}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>

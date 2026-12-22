@@ -30,6 +30,7 @@ router.get('/:id/chat', async (req, res, next) => {
         role: m.role,
         text: m.text,
         moderation: m.moderation,
+        reactions: m.reactions || {},
         createdAt: m.createdAt,
       })),
     });
@@ -88,6 +89,7 @@ router.post('/:id/chat', requireAuth, async (req, res, next) => {
       role: saved.role,
       text: saved.text,
       moderation: saved.moderation,
+      reactions: saved.reactions || {},
       createdAt: saved.createdAt,
     };
 

@@ -18,6 +18,10 @@ export class CricketWsHub {
     this.rooms = new Map(); // matchId -> Set<clientState>
     this.heartbeatTimer = null;
     this.totalConnections = 0;
+    this.replaysServed = 0;
+    this.bufferedFramesFlushed = 0;
+    this.broadcastsSent = 0;
+    this.lastBroadcastAt = null;
   }
 
   attach(httpServer, { path = '/ws' } = {}) {
@@ -204,6 +208,8 @@ export class CricketWsHub {
       }
 
       // STEP 5: Notify client & switch atomically to live mode
+      this.replaysServed += replayedCount;
+      this.bufferedFramesFlushed += bufferedCount;
       clientState.mode = 'live';
       this._safeSend(ws, {
         type: 'sync_complete',
@@ -263,6 +269,10 @@ export class CricketWsHub {
         delivered += 1;
       }
     }
+    if (delivered > 0) {
+      this.broadcastsSent += delivered;
+      this.lastBroadcastAt = new Date().toISOString();
+    }
     return delivered;
   }
 
@@ -297,6 +307,10 @@ export class CricketWsHub {
     return {
       activeClients,
       totalConnections: this.totalConnections,
+      replaysServed: this.replaysServed,
+      bufferedFramesFlushed: this.bufferedFramesFlushed,
+      broadcastsSent: this.broadcastsSent,
+      lastBroadcastAt: this.lastBroadcastAt,
       rooms: roomSizes,
     };
   }

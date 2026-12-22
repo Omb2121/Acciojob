@@ -206,7 +206,163 @@ export interface ChatMessage {
     source: string;
     confidence: number;
   };
+  reactions?: Record<string, number>;
   createdAt: string;
+}
+
+export interface PollOption {
+  id: string;
+  label: string;
+  votes: number;
+  pct: number;
+}
+
+export interface PollRecord {
+  id: string;
+  matchId: string;
+  question: string;
+  options: PollOption[];
+  totalVotes: number;
+  hasVoted?: boolean;
+  createdByUsername: string;
+  status: 'open' | 'closed';
+  createdAt: string;
+}
+
+export interface MatchIntelligence {
+  matchId: string;
+  seasonRound: number;
+  sourceSeq: number;
+  activeInnings: number;
+  winProbability: {
+    battingTeam: string;
+    bowlingTeam: string;
+    battingWinPct: number;
+    bowlingWinPct: number;
+    parScore?: number;
+    projectedScore?: number;
+    requiredRunRate?: number;
+    basis: string;
+  };
+  nextOverForecast: {
+    innings: number;
+    targetOver: number;
+    phase: string;
+    expectedRuns: number;
+    wicketProbabilityPct: number;
+    buckets: Array<{ bucket: PredictionBucket; label: string; probabilityPct: number }>;
+    projectedRange: { low: number; expected: number; high: number };
+    modelNote: string;
+  } | null;
+  playerImpact: {
+    batters: Array<{
+      name: string;
+      team: string;
+      runs: number;
+      balls: number;
+      fours: number;
+      sixes: number;
+      strikeRate: number;
+      isOut: boolean;
+      dismissal: string;
+      impactScore: number;
+    }>;
+    bowlers: Array<{
+      name: string;
+      team: string;
+      overs: string;
+      runsConceded: number;
+      wickets: number;
+      economy: number;
+      impactScore: number;
+    }>;
+  };
+  momentum: Array<{
+    over: number;
+    runs: number;
+    cumulativeRuns: number;
+    wickets: number;
+    boundaries: number;
+    momentum: number;
+    runRate: number;
+  }>;
+  recentEvents: Array<{
+    seq: number;
+    overDisplay: string;
+    eventType: string;
+    totalRuns: number;
+    striker: string;
+    bowler: string;
+    summaryText: string;
+    score: string;
+    timestamp: string;
+  }>;
+  generatedAt: string;
+}
+
+export interface ObservabilityData {
+  matchId: string;
+  timestamp: string;
+  database: {
+    connected: boolean;
+    mode: string;
+    readyState: number;
+    lastError: string | null;
+    totalPersistedForMatch: number;
+  };
+  sequence: {
+    globalSeq: number;
+    matchLastSeq: number;
+    totalInspected: number;
+    firstSeq: number;
+    lastSeq: number;
+    monotonic: boolean;
+    gaps: number;
+    duplicates: number;
+    outOfOrder: number;
+    gapRanges: Array<{ from: number; to: number }>;
+  };
+  websocket: {
+    activeClients: number;
+    totalConnections: number;
+    replaysServed?: number;
+    bufferedFramesFlushed?: number;
+    broadcastsSent?: number;
+    lastBroadcastAt?: string | null;
+    rooms: Record<string, number>;
+  };
+  simulator: {
+    running: boolean;
+    matchId: string;
+    intervalMs: number;
+    ticksCount: number;
+    lastBallAt: string | null;
+    lastError: string | null;
+    hasActiveTimer: boolean;
+  };
+  ai: {
+    configured: boolean;
+    recentWindow: {
+      completed: number;
+      pending: number;
+      failed: number;
+      gemini: number;
+      fallback: number;
+    };
+  };
+  recentEvents: Array<{
+    seq: number;
+    innings: number;
+    overDisplay: string;
+    eventType: string;
+    runs: number;
+    isLegal: boolean;
+    score: string;
+    aiStatus: string;
+    commentarySource: string;
+    persisted: boolean;
+    timestamp: string;
+  }>;
 }
 
 export interface AskResponse {
@@ -272,6 +428,8 @@ export interface WhatIfResponse {
     boundaryBoost?: number;
     extraWickets?: number;
     runsDelta?: number;
+    pitchCondition?: 'balanced' | 'batting' | 'bowling' | 'spin';
+    bowlingPlan?: 'balanced' | 'yorkers' | 'bouncers' | 'spin-choke';
   };
   reproducibility?: {
     seed: number;

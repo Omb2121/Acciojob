@@ -108,7 +108,15 @@ const FIELDER_SPOTS = [
   { x: 64, y: 152 },
 ];
 
-export function CricketField2D({ match, balls }: { match: MatchSummary; balls: BallRecord[] }) {
+export function CricketField2D({
+  match,
+  balls,
+  selectedBallOverride = null,
+}: {
+  match: MatchSummary;
+  balls: BallRecord[];
+  selectedBallOverride?: BallRecord | null;
+}) {
   const inn = match.activeInnings;
   const recentBalls = useMemo(
     () => balls.filter((b) => (b.seasonRound ?? match.seasonRound) === match.seasonRound).slice(0, 8),
@@ -116,7 +124,7 @@ export function CricketField2D({ match, balls }: { match: MatchSummary; balls: B
   );
 
   const [pinnedSeq, setPinnedSeq] = useState<number | null>(null);
-  const activeBall = recentBalls.find((b) => b.seq === pinnedSeq) || recentBalls[0] || null;
+  const activeBall = selectedBallOverride || recentBalls.find((b) => b.seq === pinnedSeq) || recentBalls[0] || null;
   const shot = activeBall ? getShotVector(activeBall) : null;
 
   return (
@@ -327,13 +335,13 @@ export function CricketField2D({ match, balls }: { match: MatchSummary; balls: B
 
             <circle cx="210" cy="150" r="6" fill="#34d399" stroke="#040812" strokeWidth="1.5" />
             <text x="210" y="166" textAnchor="middle" fontSize="9" fill="#ecfdf5" fontWeight="700">
-              {inn?.striker || 'Striker'} *
+              {activeBall?.striker || inn?.striker || 'Striker'} *
             </text>
 
             <circle cx="198" cy="193" r="4.5" fill="#cbd5e1" stroke="#040812" strokeWidth="1" />
             <circle cx="210" cy="222" r="5.5" fill="#fbbf24" stroke="#040812" strokeWidth="1.5" />
             <text x="210" y="238" textAnchor="middle" fontSize="9" fill="#fde68a" fontWeight="700">
-              {inn?.currentBowler || 'Bowler'}
+              {activeBall?.bowler || inn?.currentBowler || 'Bowler'}
             </text>
           </g>
         </svg>

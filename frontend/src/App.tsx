@@ -11,6 +11,7 @@ import { PredictionsPage } from './pages/PredictionsPage';
 import { ChatPage } from './pages/ChatPage';
 import { AskPage } from './pages/AskPage';
 import { WhatIfLabPage } from './pages/WhatIfLabPage';
+import { StreamObservabilityPage } from './pages/StreamObservabilityPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
 
 function AnimatedRoutes() {
@@ -32,6 +33,7 @@ function AnimatedRoutes() {
           <Route path="/chat" element={<ChatPage />} />
           <Route path="/ask" element={<AskPage />} />
           <Route path="/what-if" element={<WhatIfLabPage />} />
+          <Route path="/stream" element={<StreamObservabilityPage />} />
           <Route
             path="/admin"
             element={

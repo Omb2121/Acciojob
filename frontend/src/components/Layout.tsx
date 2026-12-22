@@ -5,6 +5,7 @@ import {
   Bot,
   FlaskConical,
   Home,
+  Layers,
   LogIn,
   LogOut,
   MessageSquare,
@@ -24,6 +25,7 @@ const NAV_ITEMS = [
   { to: '/chat', label: 'Chat', icon: MessageSquare },
   { to: '/ask', label: 'Ask AI', icon: Bot },
   { to: '/what-if', label: 'What-If', icon: FlaskConical },
+  { to: '/stream', label: 'Stream', icon: Layers },
 ];
 
 export function Layout({ children }: { children: React.ReactNode }) {
@@ -225,7 +227,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <nav
         aria-label="Mobile navigation"
         className={`fixed bottom-0 inset-x-0 z-40 grid border-t border-white/10 bg-stadium-950/95 backdrop-blur-xl lg:hidden ${
-          user?.role === 'admin' ? 'grid-cols-7' : 'grid-cols-6'
+          user?.role === 'admin' ? 'grid-cols-8' : 'grid-cols-7'
         }`}
       >
         {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (

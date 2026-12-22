@@ -14,6 +14,8 @@ import leaderboardRoutes from './routes/leaderboardRoutes.js';
 import chatRoutes from './routes/chatRoutes.js';
 import aiRoutes from './routes/aiRoutes.js';
 import whatIfRoutes from './routes/whatIfRoutes.js';
+import intelligenceRoutes from './routes/intelligenceRoutes.js';
+import communityRoutes from './routes/communityRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import { notFoundHandler, errorHandler } from './middleware/errorHandler.js';
 
@@ -78,6 +80,8 @@ export function createApp() {
   app.use('/api/matches', chatRoutes);
   app.use('/api/matches', aiRoutes);
   app.use('/api/matches', whatIfRoutes);
+  app.use('/api/matches', intelligenceRoutes);
+  app.use('/api/matches', communityRoutes);
   app.use('/api', predictionRoutes);
   app.use('/api/leaderboard', leaderboardRoutes);
   app.use('/api/admin', adminRoutes);

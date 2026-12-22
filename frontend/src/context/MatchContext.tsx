@@ -1,17 +1,39 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import { apiRequest } from '../lib/api';
 import { CricketWsClient } from '../lib/wsClient';
-import type { BallRecord, ChatMessage, LeaderboardEntry, MatchSummary, ScorecardData, WsStatus } from '../types';
+import type {
+  BallRecord,
+  ChatMessage,
+  LeaderboardEntry,
+  MatchIntelligence,
+  MatchSummary,
+  PollRecord,
+  ScorecardData,
+  WsStatus,
+} from '../types';
+
+export interface WsMeta {
+  attempt?: number;
+  lastSeq?: number;
+  replayed?: number;
+  buffered?: number;
+  since?: number;
+  highWaterMark?: number;
+  reconnectCount?: number;
+}
 
 interface MatchContextValue {
   matchId: string;
   match: MatchSummary | null;
   scorecard: ScorecardData | null;
+  intelligence: MatchIntelligence | null;
   balls: BallRecord[];
   chatMessages: ChatMessage[];
+  polls: PollRecord[];
+  onlineFans: number;
   leaderboard: LeaderboardEntry[];
   wsStatus: WsStatus;
-  wsMeta: { attempt?: number; lastSeq?: number; replayed?: number };
+  wsMeta: WsMeta;
   lastSeq: number;
   loading: boolean;
   error: string | null;
@@ -19,9 +41,13 @@ interface MatchContextValue {
   dbMode: string;
   refreshMatch: () => Promise<void>;
   refreshScorecard: () => Promise<void>;
+  refreshIntelligence: () => Promise<void>;
   refreshLeaderboard: () => Promise<void>;
   refreshChat: () => Promise<void>;
+  refreshCommunity: () => Promise<void>;
   appendChatMessage: (msg: ChatMessage) => void;
+  updateMessageReactions: (messageId: string, reactions: Record<string, number>) => void;
+  upsertPoll: (poll: PollRecord) => void;
   reconnectWs: () => void;
 }
 
@@ -30,11 +56,14 @@ const MatchContext = createContext<MatchContextValue | undefined>(undefined);
 export function MatchProvider({ children, matchId = 'demo' }: { children: React.ReactNode; matchId?: string }) {
   const [match, setMatch] = useState<MatchSummary | null>(null);
   const [scorecard, setScorecard] = useState<ScorecardData | null>(null);
+  const [intelligence, setIntelligence] = useState<MatchIntelligence | null>(null);
   const [balls, setBalls] = useState<BallRecord[]>([]);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [polls, setPolls] = useState<PollRecord[]>([]);
+  const [onlineFans, setOnlineFans] = useState<number>(0);
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [wsStatus, setWsStatus] = useState<WsStatus>('connecting');
-  const [wsMeta, setWsMeta] = useState<{ attempt?: number; lastSeq?: number; replayed?: number }>({});
+  const [wsMeta, setWsMeta] = useState<WsMeta>({});
   const [lastSeq, setLastSeq] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -62,6 +91,37 @@ export function MatchProvider({ children, matchId = 'demo' }: { children: React.
       // keep existing scorecard on transient error
     }
   }, [matchId]);
+
+  const refreshIntelligence = useCallback(async () => {
+    try {
+      const data = await apiRequest<MatchIntelligence>(`/api/matches/${matchId}/intelligence`);
+      setIntelligence(data);
+    } catch {
+      // keep existing intelligence snapshot
+    }
+  }, [matchId]);
+
+  const refreshCommunity = useCallback(async () => {
+    try {
+      const data = await apiRequest<{ onlineFans: number; polls: PollRecord[] }>(`/api/matches/${matchId}/community`);
+      setOnlineFans(data.onlineFans ?? 0);
+      setPolls(Array.isArray(data.polls) ? data.polls : []);
+    } catch {
+      // ignore
+    }
+  }, [matchId]);
+
+  const updateMessageReactions = useCallback((messageId: string, reactions: Record<string, number>) => {
+    setChatMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, reactions } : m)));
+  }, []);
+
+  const upsertPoll = useCallback((poll: PollRecord) => {
+    setPolls((prev) => {
+      const exists = prev.some((p) => p.id === poll.id);
+      if (exists) return prev.map((p) => (p.id === poll.id ? { ...poll, hasVoted: p.hasVoted || poll.hasVoted } : p));
+      return [poll, ...prev].slice(0, 10);
+    });
+  }, []);
 
   const refreshLeaderboard = useCallback(async () => {
     try {
@@ -140,6 +200,8 @@ export function MatchProvider({ children, matchId = 'demo' }: { children: React.
 
     init();
     refreshScorecard();
+    refreshIntelligence();
+    refreshCommunity();
 
     const wsClient = new CricketWsClient(
       matchId,
@@ -148,7 +210,7 @@ export function MatchProvider({ children, matchId = 'demo' }: { children: React.
           if (!active) return;
           setWsStatus(status);
           if (meta) {
-            setWsMeta(meta);
+            setWsMeta((prev) => ({ ...prev, ...meta }));
             if (typeof meta.lastSeq === 'number') {
               setLastSeq((prev) => Math.max(prev, meta.lastSeq!));
             }
@@ -161,7 +223,7 @@ export function MatchProvider({ children, matchId = 'demo' }: { children: React.
           setLastSeq((prev) => Math.max(prev, frame.seq));
           setBalls((prev) => {
             const next = [frame.ball, ...prev].sort((a, b) => b.seq - a.seq);
-            return next.slice(0, 120);
+            return next.slice(0, 200);
           });
           if (frame.summary) {
             setMatch(frame.summary);
@@ -170,6 +232,7 @@ export function MatchProvider({ children, matchId = 'demo' }: { children: React.
           }
           if (!frame.replayed) {
             refreshScorecard();
+            refreshIntelligence();
           }
         },
         onCommentaryUpdate: (frame) => {
@@ -191,6 +254,14 @@ export function MatchProvider({ children, matchId = 'demo' }: { children: React.
           if (!active) return;
           appendChatMessage(msg);
         },
+        onChatReaction: (frame) => {
+          if (!active) return;
+          updateMessageReactions(frame.messageId, frame.reactions);
+        },
+        onPollUpdate: (frame) => {
+          if (!active) return;
+          upsertPoll(frame.poll);
+        },
         onPredictionsSettled: (frame) => {
           if (!active) return;
           if (frame.leaderboard) {
@@ -201,6 +272,7 @@ export function MatchProvider({ children, matchId = 'demo' }: { children: React.
           if (!active) return;
           if (frame.summary) setMatch(frame.summary);
           refreshScorecard();
+          refreshIntelligence();
         },
       },
       0
@@ -214,15 +286,17 @@ export function MatchProvider({ children, matchId = 'demo' }: { children: React.
       wsClient.disconnect();
       clientRef.current = null;
     };
-  }, [matchId, appendChatMessage, refreshMatch, refreshScorecard]);
+  }, [matchId, appendChatMessage, updateMessageReactions, upsertPoll, refreshMatch, refreshScorecard, refreshIntelligence, refreshCommunity]);
 
-  // Periodically refresh match summary/scorecard after initial replay settles
+  // Refresh derived views after initial replay settles
   useEffect(() => {
     if (wsStatus === 'live') {
       refreshMatch();
       refreshScorecard();
+      refreshIntelligence();
+      refreshCommunity();
     }
-  }, [wsStatus, refreshMatch, refreshScorecard]);
+  }, [wsStatus, refreshMatch, refreshScorecard, refreshIntelligence, refreshCommunity]);
 
   const reconnectWs = useCallback(() => {
     if (clientRef.current) {
@@ -237,8 +311,11 @@ export function MatchProvider({ children, matchId = 'demo' }: { children: React.
         matchId,
         match,
         scorecard,
+        intelligence,
         balls,
         chatMessages,
+        polls,
+        onlineFans,
         leaderboard,
         wsStatus,
         wsMeta,
@@ -249,9 +326,13 @@ export function MatchProvider({ children, matchId = 'demo' }: { children: React.
         dbMode,
         refreshMatch,
         refreshScorecard,
+        refreshIntelligence,
         refreshLeaderboard,
         refreshChat,
+        refreshCommunity,
         appendChatMessage,
+        updateMessageReactions,
+        upsertPoll,
         reconnectWs,
       }}
     >
