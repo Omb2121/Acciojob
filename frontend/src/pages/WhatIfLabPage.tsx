@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Check,
+  CheckCircle2,
+  ChevronDown,
   Copy,
   Dices,
   FlaskConical,
@@ -63,6 +65,8 @@ export function WhatIfLabPage() {
   const [runsDelta, setRunsDelta] = useState(0);
   const [pitchCondition, setPitchCondition] = useState<'balanced' | 'batting' | 'bowling' | 'spin'>('balanced');
   const [bowlingPlan, setBowlingPlan] = useState<'balanced' | 'yorkers' | 'bouncers' | 'spin-choke'>('balanced');
+  const [remainingOvers, setRemainingOvers] = useState<string>('');
+  const [showAdvanced, setShowAdvanced] = useState(false);
 
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -128,6 +132,9 @@ export function WhatIfLabPage() {
           runsDelta: override?.runsDelta ?? runsDelta,
           pitchCondition,
           bowlingPlan,
+          ...(remainingOvers.trim() && Number.isFinite(Number(remainingOvers))
+            ? { remainingOvers: Number.parseInt(remainingOvers, 10) }
+            : {}),
         }),
       });
       setResult(data);
@@ -326,33 +333,41 @@ export function WhatIfLabPage() {
               </button>
             </div>
           ) : (
-            <div className="glass-panel p-5 space-y-4">
-              <h2 className="font-display text-base font-bold text-white">Scenario Sliders</h2>
-              <div className="flex flex-wrap gap-1.5">
-                {SCENARIO_PRESETS.map((p) => (
-                  <button
-                    key={p.label}
-                    type="button"
-                    onClick={() => {
-                      setLabel(p.label);
-                      setAggressiveness(p.aggressiveness);
-                      setWicketRisk(p.wicketRisk);
-                      setBoundaryBoost(p.boundaryBoost);
-                      setExtraWickets(p.extraWickets);
-                      setRunsDelta(p.runsDelta);
-                      runScenario(p);
-                    }}
-                    className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-slate-300 hover:border-emerald-400/40"
-                  >
-                    {p.label}
-                  </button>
-                ))}
+            <div className="broadcast-panel p-5 space-y-4">
+              <h2 className="font-display text-base font-bold text-white">Scenario Configuration</h2>
+
+              {/* Selectable Scenario Cards */}
+              <div className="grid grid-cols-2 gap-2">
+                {SCENARIO_PRESETS.map((p) => {
+                  const active = label === p.label;
+                  return (
+                    <button
+                      key={p.label}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => {
+                        setLabel(p.label);
+                        setAggressiveness(p.aggressiveness);
+                        setWicketRisk(p.wicketRisk);
+                        setBoundaryBoost(p.boundaryBoost);
+                        setExtraWickets(p.extraWickets);
+                        setRunsDelta(p.runsDelta);
+                        runScenario(p);
+                      }}
+                      className={`rounded-xl border px-3 py-2.5 text-left text-[11px] font-semibold transition min-h-[48px] ${
+                        active
+                          ? 'border-emerald-400 bg-emerald-500/15 text-emerald-200 shadow-glow-sm'
+                          : 'border-white/10 bg-stadium-950/65 text-slate-300 hover:border-emerald-400/40'
+                      }`}
+                    >
+                      {p.label}
+                    </button>
+                  );
+                })}
               </div>
+
               <SliderRow label="Batting Aggressiveness" value={aggressiveness} min={0.5} max={1.8} step={0.05} suffix="x" onChange={setAggressiveness} />
               <SliderRow label="Wicket Risk Factor" value={wicketRisk} min={0.5} max={2.0} step={0.05} suffix="x" onChange={setWicketRisk} />
-              <SliderRow label="Boundary Frequency" value={boundaryBoost} min={0.5} max={2.0} step={0.05} suffix="x" onChange={setBoundaryBoost} />
-              <SliderRow label="Instant Wickets Shock" value={extraWickets} min={0} max={6} step={1} suffix=" wkts" onChange={setExtraWickets} />
-              <SliderRow label="Hypothetical Runs Delta" value={runsDelta} min={-30} max={50} step={2} suffix=" runs" onChange={setRunsDelta} />
 
               <div className="space-y-1.5 border-t border-white/10 pt-3">
                 <span className="block text-xs font-medium text-slate-300">Pitch Condition</span>
@@ -368,7 +383,7 @@ export function WhatIfLabPage() {
                       type="button"
                       aria-pressed={pitchCondition === p.id}
                       onClick={() => setPitchCondition(p.id)}
-                      className={`rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition ${
+                      className={`min-h-[40px] rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition ${
                         pitchCondition === p.id
                           ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200'
                           : 'border-white/10 bg-stadium-950/60 text-slate-300 hover:border-white/25'
@@ -381,7 +396,7 @@ export function WhatIfLabPage() {
               </div>
 
               <div className="space-y-1.5">
-                <span className="block text-xs font-medium text-slate-300">Bowling Strategy</span>
+                <span className="block text-xs font-medium text-slate-300">Bowling Scenario</span>
                 <div className="grid grid-cols-2 gap-1.5">
                   {([
                     { id: 'balanced', label: 'Standard' },
@@ -394,7 +409,7 @@ export function WhatIfLabPage() {
                       type="button"
                       aria-pressed={bowlingPlan === bp.id}
                       onClick={() => setBowlingPlan(bp.id)}
-                      className={`rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition ${
+                      className={`min-h-[40px] rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition ${
                         bowlingPlan === bp.id
                           ? 'border-cyan-400 bg-cyan-500/20 text-cyan-200'
                           : 'border-white/10 bg-stadium-950/60 text-slate-300 hover:border-white/25'
@@ -405,6 +420,40 @@ export function WhatIfLabPage() {
                   ))}
                 </div>
               </div>
+
+              {/* Collapsible Advanced Options (clean on mobile) */}
+              <button
+                type="button"
+                aria-expanded={showAdvanced}
+                onClick={() => setShowAdvanced((v) => !v)}
+                className="flex w-full items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-xs font-semibold text-slate-300 hover:border-white/20"
+              >
+                <span>Advanced Controls (Overs, Wickets, Boundary)</span>
+                <ChevronDown className={`h-4 w-4 transition-transform ${showAdvanced ? 'rotate-180' : ''}`} />
+              </button>
+
+              {showAdvanced && (
+                <div className="space-y-3.5 rounded-xl border border-white/10 bg-stadium-950/55 p-3.5">
+                  <SliderRow label="Boundary Frequency" value={boundaryBoost} min={0.5} max={2.0} step={0.05} suffix="x" onChange={setBoundaryBoost} />
+                  <SliderRow label="Wickets Remaining Shock" value={extraWickets} min={0} max={6} step={1} suffix=" wkts" onChange={setExtraWickets} />
+                  <SliderRow label="Hypothetical Runs Delta" value={runsDelta} min={-30} max={50} step={2} suffix=" runs" onChange={setRunsDelta} />
+                  <div className="space-y-1">
+                    <label htmlFor="whatif-rem-overs" className="block text-xs text-slate-300">
+                      Available Overs Horizon (optional)
+                    </label>
+                    <input
+                      id="whatif-rem-overs"
+                      type="number"
+                      min={1}
+                      max={match?.maxOvers || 20}
+                      value={remainingOvers}
+                      onChange={(e) => setRemainingOvers(e.target.value)}
+                      placeholder={`Match default (${match?.activeInnings ? Math.ceil(match.activeInnings.ballsRemaining / 6) : 20} ov left)`}
+                      className="input-field stat-mono !py-2 !text-xs"
+                    />
+                  </div>
+                </div>
+              )}
 
               <button type="button" disabled={running} onClick={() => runScenario()} className="btn-primary w-full">
                 {running ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
@@ -432,19 +481,32 @@ export function WhatIfLabPage() {
             <div className="broadcast-panel p-10 space-y-4">
               <div className="flex items-center justify-center gap-3 text-sm font-semibold text-emerald-300">
                 <Loader2 className="h-5 w-5 animate-spin" />
-                Reconstructing pre-ball state & running 2,000 paired Monte Carlo trials...
+                Executing paired Monte Carlo simulations on backend...
               </div>
               <div className="mx-auto max-w-md h-2 overflow-hidden rounded-full bg-white/10">
-                <div className="h-full w-2/3 rounded-full bg-gradient-to-r from-cyan-400 via-emerald-400 to-teal-300 skeleton-shimmer" />
+                <div className="h-full w-full rounded-full bg-gradient-to-r from-cyan-400 via-emerald-400 to-teal-300 skeleton-shimmer" />
               </div>
               <p className="text-center text-[11px] text-slate-400">
-                1,000 actual-branch sims + 1,000 hypothetical-branch sims (Common Random Numbers)
+                Awaiting real backend response — 1,000 baseline + 1,000 modified trials (Common Random Numbers; no fake frontend progress).
               </p>
             </div>
           )}
 
           {result && !running && (
             <>
+              {/* Verified Simulation Completion Banner (reports exact backend trial count) */}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-2.5 text-xs text-emerald-100">
+                <span className="inline-flex items-center gap-2 font-semibold">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-300 shrink-0" />
+                  Completed {result.parameters.iterations.toLocaleString()} baseline + {result.parameters.iterations.toLocaleString()} modified = {(result.parameters.iterations * 2).toLocaleString()} Monte Carlo simulations
+                </span>
+                <span className="stat-mono text-[10px] text-emerald-200">
+                  {result.parameters.pitchCondition ? `Pitch: ${result.parameters.pitchCondition} · ` : ''}
+                  {result.parameters.bowlingPlan ? `Bowling: ${result.parameters.bowlingPlan} · ` : ''}
+                  persisted: false
+                </span>
+              </div>
+
               {/* Signature Branching Timeline & Reproducibility Actions */}
               {result.forkedBall && <BranchingTimeline result={result} />}
 

@@ -21,6 +21,7 @@ const whatIfSchema = z.object({
   runsDelta: z.number().int().min(-40).max(80).optional().default(0),
   pitchCondition: z.enum(['balanced', 'batting', 'bowling', 'spin']).optional().default('balanced'),
   bowlingPlan: z.enum(['balanced', 'yorkers', 'bouncers', 'spin-choke']).optional().default('balanced'),
+  remainingOvers: z.number().int().min(1).max(20).optional(),
   seed: z.number().int().optional(),
 });
 

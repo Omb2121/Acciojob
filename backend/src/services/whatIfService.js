@@ -511,6 +511,16 @@ export function runWhatIfSimulation(matchSnapshot, params = {}) {
   const effectiveWkt = Math.min(2.4, Math.max(0.45, wicketRisk * pitch.wkt * bowl.wkt));
   const effectiveBnd = Math.min(2.4, Math.max(0.45, boundaryBoost * pitch.bnd * bowl.bnd));
 
+  // Optional custom remaining overs horizon (clamped safely to 1..maxOvers)
+  const customRemOvers =
+    Number.isFinite(Number(params.remainingOvers)) && params.remainingOvers > 0
+      ? Math.min(maxOvers, Math.max(1, Number.parseInt(String(params.remainingOvers), 10)))
+      : null;
+  const simMaxLegalBalls =
+    customRemOvers !== null
+      ? Math.min(maxLegalBalls, inn.legalBalls + customRemOvers * 6)
+      : maxLegalBalls;
+
   const startRuns = Math.max(0, inn.runs + runsDelta);
   const startWickets = Math.min(10, inn.wickets + extraWickets);
   const startLegalBalls = inn.legalBalls;
@@ -525,7 +535,7 @@ export function runWhatIfSimulation(matchSnapshot, params = {}) {
       startRuns: inn.runs,
       startWickets: inn.wickets,
       startLegalBalls,
-      maxLegalBalls,
+      maxLegalBalls: simMaxLegalBalls,
       target,
       aggressiveness: 1.0,
       wicketRisk: 1.0,
@@ -546,7 +556,7 @@ export function runWhatIfSimulation(matchSnapshot, params = {}) {
       startRuns,
       startWickets,
       startLegalBalls,
-      maxLegalBalls,
+      maxLegalBalls: simMaxLegalBalls,
       target,
       aggressiveness: effectiveAgg,
       wicketRisk: effectiveWkt,
@@ -609,6 +619,7 @@ export function runWhatIfSimulation(matchSnapshot, params = {}) {
       runsDelta,
       pitchCondition: pitchKey,
       bowlingPlan: bowlKey,
+      remainingOvers: customRemOvers,
     },
     reproducibility: {
       seed: baseSeed,

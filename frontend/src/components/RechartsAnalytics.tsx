@@ -257,3 +257,45 @@ export function RechartsBucketProbChart({
     </div>
   );
 }
+
+export function RechartsAccuracyChart({
+  exact,
+  adjacent,
+  miss,
+}: {
+  exact: number;
+  adjacent: number;
+  miss: number;
+}) {
+  const prefersReduced = useReducedMotion();
+  const total = exact + adjacent + miss;
+  if (total === 0) {
+    return (
+      <div className="flex h-[150px] items-center justify-center text-xs text-slate-400">
+        Accuracy chart populates after your first prediction settles.
+      </div>
+    );
+  }
+  const rows = [
+    { label: 'Exact (10pt)', count: exact, fill: '#34d399' },
+    { label: 'Adjacent (3pt)', count: adjacent, fill: '#22d3ee' },
+    { label: 'Miss (0pt)', count: miss, fill: '#64748b' },
+  ];
+  return (
+    <div className="min-w-0" style={{ width: '100%', height: 150 }}>
+      <ResponsiveContainer minWidth={0}>
+        <BarChart data={rows} layout="vertical" margin={{ top: 4, right: 18, left: 10, bottom: 0 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" horizontal={false} />
+          <XAxis type="number" allowDecimals={false} tick={{ fill: '#94a3b8', fontSize: 10 }} axisLine={false} tickLine={false} />
+          <YAxis type="category" dataKey="label" width={92} tick={{ fill: '#e2e8f0', fontSize: 11 }} axisLine={false} tickLine={false} />
+          <Tooltip contentStyle={TOOLTIP_STYLE} />
+          <Bar dataKey="count" name="Predictions" radius={[0, 6, 6, 0]} isAnimationActive={!prefersReduced} animationDuration={420}>
+            {rows.map((r) => (
+              <Cell key={r.label} fill={r.fill} />
+            ))}
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}

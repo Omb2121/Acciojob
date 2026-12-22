@@ -439,6 +439,7 @@ export interface WhatIfResponse {
     runsDelta?: number;
     pitchCondition?: 'balanced' | 'batting' | 'bowling' | 'spin';
     bowlingPlan?: 'balanced' | 'yorkers' | 'bouncers' | 'spin-choke';
+    remainingOvers?: number | null;
   };
   reproducibility?: {
     seed: number;
