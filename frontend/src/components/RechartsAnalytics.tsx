@@ -1,3 +1,4 @@
+import { useReducedMotion } from 'framer-motion';
 import {
   Area,
   AreaChart,
@@ -32,6 +33,7 @@ export function RechartsMomentumChart({
   height?: number;
   title?: string;
 }) {
+  const prefersReduced = useReducedMotion();
   if (!data || data.length === 0) {
     return (
       <div className="broadcast-panel p-6 text-center text-xs text-slate-400">
@@ -55,8 +57,8 @@ export function RechartsMomentumChart({
         </div>
       </div>
 
-      <div style={{ width: '100%', height }}>
-        <ResponsiveContainer>
+      <div className="min-w-0" style={{ width: '100%', height }}>
+        <ResponsiveContainer minWidth={0}>
           <BarChart data={data} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" vertical={false} />
             <XAxis dataKey="over" tick={{ fill: '#94a3b8', fontSize: 10 }} tickFormatter={(v) => `O${v}`} axisLine={false} tickLine={false} />
@@ -74,7 +76,7 @@ export function RechartsMomentumChart({
               }}
               labelFormatter={(ov) => `Over ${ov}`}
             />
-            <Bar dataKey="momentum" radius={[5, 5, 5, 5]} animationDuration={450}>
+            <Bar dataKey="momentum" radius={[5, 5, 5, 5]} isAnimationActive={!prefersReduced} animationDuration={450}>
               {data.map((entry, idx) => (
                 <Cell
                   key={`mom-${idx}`}
@@ -100,6 +102,7 @@ export function RechartsProgressionChart({
   height?: number;
   title?: string;
 }) {
+  const prefersReduced = useReducedMotion();
   if (!data || data.length === 0) {
     return (
       <div className="broadcast-panel p-6 text-center text-xs text-slate-400">
@@ -118,8 +121,8 @@ export function RechartsProgressionChart({
         </div>
       </div>
 
-      <div style={{ width: '100%', height }}>
-        <ResponsiveContainer>
+      <div className="min-w-0" style={{ width: '100%', height }}>
+        <ResponsiveContainer minWidth={0}>
           <ComposedChart data={data} margin={{ top: 10, right: 8, left: -12, bottom: 0 }}>
             <defs>
               <linearGradient id="rcProgGrad" x1="0" y1="0" x2="0" y2="1">
@@ -149,6 +152,7 @@ export function RechartsProgressionChart({
               stroke="#34d399"
               strokeWidth={2.5}
               fill="url(#rcProgGrad)"
+              isAnimationActive={!prefersReduced}
               animationDuration={500}
             />
             <Line
@@ -159,6 +163,7 @@ export function RechartsProgressionChart({
               stroke="#22d3ee"
               strokeWidth={2}
               dot={{ r: 2.5, fill: '#22d3ee' }}
+              isAnimationActive={!prefersReduced}
               animationDuration={500}
             />
           </ComposedChart>
@@ -175,6 +180,7 @@ export function RechartsPlayerImpactChart({
   batters: Array<{ name: string; runs: number; strikeRate: number; impactScore: number }>;
   bowlers: Array<{ name: string; wickets: number; economy: number; impactScore: number }>;
 }) {
+  const prefersReduced = useReducedMotion();
   if (batters.length === 0 && bowlers.length === 0) {
     return (
       <div className="broadcast-panel p-6 text-center text-xs text-slate-400">
@@ -197,7 +203,7 @@ export function RechartsPlayerImpactChart({
               <XAxis type="number" tick={{ fill: '#94a3b8', fontSize: 10 }} axisLine={false} tickLine={false} />
               <YAxis type="category" dataKey="name" width={88} tick={{ fill: '#e2e8f0', fontSize: 11 }} axisLine={false} tickLine={false} />
               <Tooltip contentStyle={TOOLTIP_STYLE} />
-              <Bar dataKey="runs" name="Runs" fill="#34d399" radius={[0, 6, 6, 0]} animationDuration={450} />
+              <Bar dataKey="runs" name="Runs" fill="#34d399" radius={[0, 6, 6, 0]} isAnimationActive={!prefersReduced} animationDuration={450} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -221,7 +227,7 @@ export function RechartsPlayerImpactChart({
               <XAxis dataKey="name" tick={{ fill: '#e2e8f0', fontSize: 10 }} axisLine={false} tickLine={false} />
               <YAxis tick={{ fill: '#94a3b8', fontSize: 10 }} axisLine={false} tickLine={false} />
               <Tooltip contentStyle={TOOLTIP_STYLE} />
-              <Area type="monotone" dataKey="impactScore" name="Impact" stroke="#22d3ee" strokeWidth={2.2} fill="url(#rcBowlGrad)" animationDuration={450} />
+              <Area type="monotone" dataKey="impactScore" name="Impact" stroke="#22d3ee" strokeWidth={2.2} fill="url(#rcBowlGrad)" isAnimationActive={!prefersReduced} animationDuration={450} />
             </AreaChart>
           </ResponsiveContainer>
         </div>
@@ -235,16 +241,17 @@ export function RechartsBucketProbChart({
 }: {
   data: Array<{ label: string; modelPct: number; crowdPct: number }>;
 }) {
+  const prefersReduced = useReducedMotion();
   return (
-    <div style={{ width: '100%', height: 185 }}>
-      <ResponsiveContainer>
+    <div className="min-w-0" style={{ width: '100%', height: 185 }}>
+      <ResponsiveContainer minWidth={0}>
         <BarChart data={data} margin={{ top: 8, right: 10, left: -18, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" vertical={false} />
           <XAxis dataKey="label" tick={{ fill: '#e2e8f0', fontSize: 11 }} axisLine={false} tickLine={false} />
           <YAxis domain={[0, 100]} tick={{ fill: '#94a3b8', fontSize: 10 }} tickFormatter={(v) => `${v}%`} axisLine={false} tickLine={false} />
           <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v) => `${v ?? 0}%`} />
-          <Bar dataKey="modelPct" name="Model Prob" fill="#34d399" radius={[5, 5, 0, 0]} animationDuration={420} />
-          <Bar dataKey="crowdPct" name="Crowd Consensus" fill="#22d3ee" radius={[5, 5, 0, 0]} animationDuration={420} />
+          <Bar dataKey="modelPct" name="Model Prob" fill="#34d399" radius={[5, 5, 0, 0]} isAnimationActive={!prefersReduced} animationDuration={420} />
+          <Bar dataKey="crowdPct" name="Crowd Consensus" fill="#22d3ee" radius={[5, 5, 0, 0]} isAnimationActive={!prefersReduced} animationDuration={420} />
         </BarChart>
       </ResponsiveContainer>
     </div>

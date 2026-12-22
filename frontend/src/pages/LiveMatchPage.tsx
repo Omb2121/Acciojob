@@ -16,7 +16,6 @@ import { BallFeed } from '../components/BallFeed';
 import { OverWormChart } from '../components/OverWormChart';
 import { CricketField2D } from '../components/CricketField2D';
 import { MatchPulsePanel } from '../components/MatchPulsePanel';
-import { MomentumBarsChart } from '../components/MomentumBarsChart';
 import {
   RechartsMomentumChart,
   RechartsPlayerImpactChart,
@@ -375,25 +374,21 @@ export function LiveMatchPage() {
               bowlers={intelligence?.playerImpact?.bowlers || []}
             />
 
-            <div className="grid gap-6 lg:grid-cols-2">
-              {match?.innings?.map((inn) => (
-                <MomentumBarsChart
-                  key={`mom-${inn.number}`}
-                  overRuns={inn.overRuns}
-                  title={`Innings ${inn.number} — ${inn.battingTeam} Over Totals`}
-                />
-              ))}
-            </div>
-            <div className="grid gap-6 lg:grid-cols-2">
-              {match?.innings?.map((inn) => (
-                <OverWormChart
-                  key={inn.number}
-                  overRuns={inn.overRuns}
-                  target={inn.target}
-                  title={`Innings ${inn.number} — ${inn.battingTeam} Run Worm`}
-                />
-              ))}
-            </div>
+            {/* Show compact prior-innings comparison worm only once both innings have recorded overs */}
+            {match?.innings && match.innings.filter((i) => i.overRuns.length > 0).length > 1 && (
+              <div className="grid gap-6 lg:grid-cols-2">
+                {match.innings
+                  .filter((i) => i.overRuns.length > 0)
+                  .map((inn) => (
+                    <OverWormChart
+                      key={inn.number}
+                      overRuns={inn.overRuns}
+                      target={inn.target}
+                      title={`Innings ${inn.number} — ${inn.battingTeam} Comparison Worm`}
+                    />
+                  ))}
+              </div>
+            )}
           </motion.div>
         )}
       </AnimatePresence>

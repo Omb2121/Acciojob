@@ -58,9 +58,9 @@ export function BallFeed({ balls, maxItems = 40 }: { balls: BallRecord[]; maxIte
           return (
             <motion.article
               key={b.seq}
-              layout="position"
+              layout={idx < 10 ? 'position' : false}
               initial={
-                prefersReduced
+                prefersReduced || idx >= 10
                   ? false
                   : {
                       opacity: 0,
@@ -73,7 +73,7 @@ export function BallFeed({ balls, maxItems = 40 }: { balls: BallRecord[]; maxIte
               transition={
                 isHighImpact
                   ? { type: 'spring', stiffness: 360, damping: 24 }
-                  : { duration: 0.28, ease: [0.16, 1, 0.3, 1] }
+                  : { duration: 0.25, ease: [0.16, 1, 0.3, 1] }
               }
               className={`broadcast-panel relative overflow-hidden p-4 transition hover:border-white/20 ${edgeClass}`}
             >

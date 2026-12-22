@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import { apiRequest } from '../lib/api';
 import { CricketWsClient } from '../lib/wsClient';
 import type {
@@ -305,37 +305,67 @@ export function MatchProvider({ children, matchId = 'demo' }: { children: React.
     }
   }, []);
 
+  const contextValue = useMemo<MatchContextValue>(
+    () => ({
+      matchId,
+      match,
+      scorecard,
+      intelligence,
+      balls,
+      chatMessages,
+      polls,
+      onlineFans,
+      leaderboard,
+      wsStatus,
+      wsMeta,
+      lastSeq,
+      loading,
+      error,
+      aiConfigured,
+      dbMode,
+      refreshMatch,
+      refreshScorecard,
+      refreshIntelligence,
+      refreshLeaderboard,
+      refreshChat,
+      refreshCommunity,
+      appendChatMessage,
+      updateMessageReactions,
+      upsertPoll,
+      reconnectWs,
+    }),
+    [
+      matchId,
+      match,
+      scorecard,
+      intelligence,
+      balls,
+      chatMessages,
+      polls,
+      onlineFans,
+      leaderboard,
+      wsStatus,
+      wsMeta,
+      lastSeq,
+      loading,
+      error,
+      aiConfigured,
+      dbMode,
+      refreshMatch,
+      refreshScorecard,
+      refreshIntelligence,
+      refreshLeaderboard,
+      refreshChat,
+      refreshCommunity,
+      appendChatMessage,
+      updateMessageReactions,
+      upsertPoll,
+      reconnectWs,
+    ]
+  );
+
   return (
-    <MatchContext.Provider
-      value={{
-        matchId,
-        match,
-        scorecard,
-        intelligence,
-        balls,
-        chatMessages,
-        polls,
-        onlineFans,
-        leaderboard,
-        wsStatus,
-        wsMeta,
-        lastSeq,
-        loading,
-        error,
-        aiConfigured,
-        dbMode,
-        refreshMatch,
-        refreshScorecard,
-        refreshIntelligence,
-        refreshLeaderboard,
-        refreshChat,
-        refreshCommunity,
-        appendChatMessage,
-        updateMessageReactions,
-        upsertPoll,
-        reconnectWs,
-      }}
-    >
+    <MatchContext.Provider value={contextValue}>
       {children}
     </MatchContext.Provider>
   );

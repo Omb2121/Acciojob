@@ -198,7 +198,7 @@ export function ChatPage() {
 
       <div className="grid gap-5 lg:grid-cols-12">
         {/* Live Chat Panel */}
-        <div className="lg:col-span-8 broadcast-panel relative flex flex-col overflow-hidden h-[calc(100vh-250px)] min-h-[420px] max-h-[620px]">
+        <div className="lg:col-span-8 broadcast-panel relative flex flex-col overflow-hidden h-[58vh] sm:h-[calc(100vh-250px)] min-h-[360px] max-h-[620px]">
           <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-cyan-400/60 via-emerald-400/80 to-transparent" />
           <div className="flex items-center justify-between border-b border-white/10 bg-stadium-850/70 px-5 py-3 text-xs">
             <div className="flex items-center gap-2 text-slate-200 font-semibold">
@@ -401,9 +401,11 @@ export function ChatPage() {
                           onClick={() => handleVote(poll.id, opt.id)}
                           className="relative w-full overflow-hidden rounded-lg border border-white/10 bg-stadium-900/70 px-3 py-2 text-left text-xs transition hover:border-emerald-400/45"
                         >
-                          <div
-                            className="absolute inset-y-0 left-0 bg-emerald-500/20 transition-all duration-300"
-                            style={{ width: `${opt.pct}%` }}
+                          <motion.div
+                            initial={false}
+                            animate={{ width: `${opt.pct}%` }}
+                            transition={{ type: 'spring', stiffness: 260, damping: 28 }}
+                            className="absolute inset-y-0 left-0 bg-emerald-500/20"
                           />
                           <div className="relative flex items-center justify-between gap-2">
                             <span className="text-slate-100">{opt.label}</span>

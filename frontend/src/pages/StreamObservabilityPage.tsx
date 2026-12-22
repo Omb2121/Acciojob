@@ -203,7 +203,8 @@ export function StreamObservabilityPage() {
               <h2 className="font-display text-sm font-bold text-white">Recent Persisted Event Ledger (Newest First)</h2>
               <span className="stat-mono text-[11px] text-slate-400">Updated {new Date(data.timestamp).toLocaleTimeString()}</span>
             </div>
-            <div className="overflow-x-auto">
+            <div className="relative">
+              <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-white/5 text-[10px] uppercase tracking-wider text-slate-400">
                   <tr>
@@ -263,6 +264,8 @@ export function StreamObservabilityPage() {
                   ))}
                 </tbody>
               </table>
+              </div>
+              <div className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-stadium-950/90 to-transparent sm:hidden" aria-hidden="true" />
             </div>
           </div>
         </>

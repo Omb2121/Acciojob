@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, Clock, Lock, Sparkles, Trophy } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -241,7 +242,12 @@ export function PredictionsPage() {
                               <span className="stat-mono">{pct}% ({summary.counts[b.value]})</span>
                             </div>
                             <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-                              <div className="h-full rounded-full bg-emerald-400 transition-all" style={{ width: `${pct}%` }} />
+                              <motion.div
+                                initial={false}
+                                animate={{ width: `${pct}%` }}
+                                transition={{ type: 'spring', stiffness: 260, damping: 28 }}
+                                className="h-full rounded-full bg-emerald-400"
+                              />
                             </div>
                           </div>
                         </button>

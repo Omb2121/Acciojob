@@ -30,11 +30,11 @@
 
 @layer components {
   .glass-panel {
-    @apply rounded-2xl border border-white/10 bg-stadium-900/75 backdrop-blur-xl shadow-xl;
+    @apply rounded-2xl border border-white/10 bg-stadium-900/80 backdrop-blur-sm shadow-xl;
   }
 
   .broadcast-panel {
-    @apply rounded-2xl border border-white/10 bg-gradient-to-b from-stadium-850/90 to-stadium-950/90 backdrop-blur-xl shadow-2xl;
+    @apply rounded-2xl border border-white/10 bg-gradient-to-b from-stadium-850/95 to-stadium-950/95 backdrop-blur-sm shadow-2xl;
   }
 
   .glass-panel-hover {

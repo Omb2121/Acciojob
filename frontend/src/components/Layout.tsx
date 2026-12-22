@@ -1,4 +1,5 @@
-import { motion } from 'framer-motion';
+import { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
   Activity,
@@ -8,9 +9,11 @@ import {
   Layers,
   LogIn,
   LogOut,
+  Menu,
   MessageSquare,
   Shield,
   Trophy,
+  X,
   Zap,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -28,11 +31,38 @@ const NAV_ITEMS = [
   { to: '/stream', label: 'Stream', icon: Layers },
 ];
 
+const MOBILE_PRIMARY = [
+  { to: '/', label: 'Centre', icon: Home, end: true },
+  { to: '/live', label: 'Live', icon: Activity },
+  { to: '/predictions', label: 'Predict', icon: Trophy },
+  { to: '/chat', label: 'Chat', icon: MessageSquare },
+  { to: '/what-if', label: 'What-If', icon: FlaskConical },
+];
+
 export function Layout({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuth();
   const { match, wsStatus, wsMeta, lastSeq, reconnectWs } = useMatch();
   const location = useLocation();
+  const [moreOpen, setMoreOpen] = useState(false);
   const inn = match?.activeInnings;
+
+  useEffect(() => {
+    setMoreOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMoreOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [moreOpen]);
+
+  const isMoreActive =
+    location.pathname === '/ask' ||
+    location.pathname === '/stream' ||
+    location.pathname === '/admin';
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -223,42 +253,103 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
       </footer>
 
-      {/* Mobile bottom navigation */}
+      {/* Mobile bottom navigation (5 primary + accessible More sheet) */}
       <nav
         aria-label="Mobile navigation"
-        className={`fixed bottom-0 inset-x-0 z-40 grid border-t border-white/10 bg-stadium-950/95 backdrop-blur-xl lg:hidden ${
-          user?.role === 'admin' ? 'grid-cols-8' : 'grid-cols-7'
-        }`}
+        className="fixed bottom-0 inset-x-0 z-40 grid grid-cols-6 border-t border-white/10 bg-stadium-950/95 backdrop-blur-xl lg:hidden"
       >
-        {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
+        {MOBILE_PRIMARY.map(({ to, label, icon: Icon, end }) => (
           <NavLink
             key={to}
             to={to}
             end={end}
             className={({ isActive }) =>
-              `flex flex-col items-center justify-center gap-0.5 py-2.5 text-[10px] font-medium transition ${
+              `flex flex-col items-center justify-center gap-0.5 py-2.5 text-[10px] font-medium transition min-h-[54px] ${
                 isActive ? 'text-emerald-400' : 'text-slate-400 hover:text-slate-200'
               }`
             }
           >
             <Icon className="h-4 w-4" />
-            <span className="truncate">{label}</span>
+            <span className="truncate max-w-full px-0.5">{label}</span>
           </NavLink>
         ))}
-        {user?.role === 'admin' && (
-          <NavLink
-            to="/admin"
-            className={({ isActive }) =>
-              `flex flex-col items-center justify-center gap-0.5 py-2.5 text-[10px] font-medium transition ${
-                isActive ? 'text-amber-300' : 'text-amber-400/80 hover:text-amber-200'
-              }`
-            }
-          >
-            <Shield className="h-4 w-4" />
-            <span className="truncate">Admin</span>
-          </NavLink>
-        )}
+        <button
+          type="button"
+          onClick={() => setMoreOpen((v) => !v)}
+          aria-expanded={moreOpen}
+          aria-haspopup="dialog"
+          aria-label="More navigation routes"
+          className={`flex flex-col items-center justify-center gap-0.5 py-2.5 text-[10px] font-medium transition min-h-[54px] ${
+            isMoreActive || moreOpen ? 'text-emerald-400' : 'text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          {moreOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+          <span>More</span>
+        </button>
       </nav>
+
+      {/* Mobile slide-up More sheet */}
+      <AnimatePresence>
+        {moreOpen && (
+          <>
+            <motion.div
+              key="more-backdrop"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setMoreOpen(false)}
+              className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden"
+            />
+            <motion.div
+              key="more-sheet"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Additional stadium modules"
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 24 }}
+              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+              className="fixed inset-x-3 bottom-[68px] z-50 rounded-2xl border border-white/15 bg-stadium-900/98 p-3 shadow-2xl backdrop-blur-xl lg:hidden space-y-1.5"
+            >
+              <NavLink
+                to="/ask"
+                className={({ isActive }) =>
+                  `flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-semibold transition ${
+                    isActive ? 'bg-emerald-500/20 text-emerald-300' : 'text-slate-100 hover:bg-white/5'
+                  }`
+                }
+              >
+                <Bot className="h-4 w-4 text-cyan-400" />
+                Ask Krikbuzz AI
+              </NavLink>
+              <NavLink
+                to="/stream"
+                className={({ isActive }) =>
+                  `flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-semibold transition ${
+                    isActive ? 'bg-emerald-500/20 text-emerald-300' : 'text-slate-100 hover:bg-white/5'
+                  }`
+                }
+              >
+                <Layers className="h-4 w-4 text-emerald-400" />
+                Stream Observability
+              </NavLink>
+              {user?.role === 'admin' && (
+                <NavLink
+                  to="/admin"
+                  className={({ isActive }) =>
+                    `flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-semibold transition ${
+                      isActive ? 'bg-amber-500/20 text-amber-300' : 'text-amber-300 hover:bg-amber-500/10'
+                    }`
+                  }
+                >
+                  <Shield className="h-4 w-4 text-amber-400" />
+                  Admin Dashboard
+                </NavLink>
+              )}
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

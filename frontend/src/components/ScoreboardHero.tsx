@@ -244,7 +244,7 @@ export function ScoreboardHero({ match, balls }: { match: MatchSummary; balls: B
 
       {/* Crease + recent balls */}
       <div className="relative mt-6 grid gap-4 border-t border-white/10 pt-5 lg:grid-cols-2">
-        <div className="grid grid-cols-3 gap-2.5 text-xs">
+        <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-2.5 text-xs">
           <div className="rounded-xl border border-white/10 bg-stadium-950/60 p-3">
             <span className="block text-[10px] uppercase tracking-wider text-emerald-400">Striker *</span>
             <span className="mt-0.5 block truncate font-semibold text-white">{inn.striker || '—'}</span>
@@ -318,6 +318,26 @@ export function ScoreboardHero({ match, balls }: { match: MatchSummary; balls: B
           </div>
         </div>
       </div>
+      {/* Event-driven end-of-over summary banner (triggered strictly on real over completion) */}
+      <AnimatePresence>
+        {inn.ballsInCurrentOver === 0 && inn.completedOvers > 0 && inn.overRuns.length >= inn.completedOvers && (
+          <motion.div
+            key={`over-complete-${inn.number}-${inn.completedOvers}`}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.25 }}
+            className="relative mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-3.5 py-2 text-xs"
+          >
+            <span className="font-semibold text-emerald-200">
+              End of Over {inn.completedOvers}: <strong className="stat-mono text-white">{inn.overRuns[inn.completedOvers - 1]} runs</strong>
+            </span>
+            <span className="stat-mono text-[11px] text-slate-300">
+              {inn.battingTeam} {inn.runs}/{inn.wickets} · CRR {inn.runRate.toFixed(2)}
+            </span>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </motion.section>
   );
 }
