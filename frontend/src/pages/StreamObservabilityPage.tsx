@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useStadiumPageMotion } from '../hooks/useStadiumMotion';
 import {
   Activity,
   CheckCircle2,
@@ -18,11 +19,13 @@ import { ErrorBanner, LoadingState } from '../components/StatusStates';
 import type { ObservabilityData } from '../types';
 
 export function StreamObservabilityPage() {
+  const pageRef = useRef<HTMLDivElement | null>(null);
   const { matchId, wsStatus, wsMeta, lastSeq, reconnectWs } = useMatch();
   const [data, setData] = useState<ObservabilityData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [autoRefresh, setAutoRefresh] = useState(true);
+  useStadiumPageMotion(pageRef, [Boolean(data)]);
 
   const load = useCallback(async () => {
     try {
@@ -53,8 +56,8 @@ export function StreamObservabilityPage() {
   const seqOk = Boolean(data?.sequence.monotonic && data.sequence.gaps === 0 && data.sequence.duplicates === 0);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div ref={pageRef} className="space-y-6">
+      <div data-gsap="hero" className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1">
           <div className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/35 bg-cyan-500/10 px-3 py-0.5 text-[11px] font-semibold text-cyan-300">
             <Layers className="h-3.5 w-3.5" />
@@ -124,7 +127,7 @@ export function StreamObservabilityPage() {
           </div>
 
           {/* Primary Telemetry Grid */}
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div data-gsap="stagger" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <ObsTile
               icon={Activity}
               label="Latest Global Seq"
@@ -198,7 +201,7 @@ export function StreamObservabilityPage() {
           </div>
 
           {/* Live Event Ledger Table */}
-          <div className="broadcast-panel overflow-hidden">
+          <div data-gsap="reveal" className="broadcast-panel overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-stadium-850/70 px-5 py-3">
               <h2 className="font-display text-sm font-bold text-white">Recent Persisted Event Ledger (Newest First)</h2>
               <span className="stat-mono text-[11px] text-slate-400">Updated {new Date(data.timestamp).toLocaleTimeString()}</span>

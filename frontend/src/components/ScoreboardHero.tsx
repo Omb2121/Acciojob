@@ -1,6 +1,8 @@
+import { useRef } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { Crosshair, Flame, Target, TrendingUp } from 'lucide-react';
 import type { BallRecord, MatchSummary } from '../types';
+import { useGsapEventPulse } from '../hooks/useStadiumMotion';
 import {
   AnimatedNumber,
   BoundaryBurstOverlay,
@@ -49,6 +51,7 @@ export function ScoreboardHero({
   isReplay?: boolean;
 }) {
   const prefersReduced = useReducedMotion();
+  const frameRef = useRef<HTMLElement | null>(null);
   const inn = match.activeInnings;
   const recentBalls = inn
     ? balls
@@ -61,6 +64,7 @@ export function ScoreboardHero({
   const rawBurst = useBallImpactBurst(latestBall);
   // NEVER play live boundary/wicket celebrations when viewing historical replay events
   const liveBurst = suppressCelebrations ? null : rawBurst;
+  useGsapEventPulse(frameRef, liveBurst?.seq ?? null, liveBurst?.eventType ?? 'none');
 
   if (!inn) return null;
 
@@ -84,12 +88,10 @@ export function ScoreboardHero({
       : 'border-emerald-500/25';
 
   return (
-    <motion.section
-      key={liveBurst?.eventType === 'wicket' && !prefersReduced ? `wk-${liveBurst.seq}` : 'scoreboard-frame'}
+    <section
+      ref={frameRef}
       aria-label="Live scoreboard"
-      className={`relative overflow-hidden rounded-3xl border bg-gradient-to-br from-[#071326] via-stadium-900/95 to-emerald-950/45 p-5 sm:p-7 shadow-2xl stadium-grid transition-shadow duration-500 ${frameEventClass} ${
-        liveBurst?.eventType === 'wicket' && !prefersReduced ? 'wicket-impact-shake' : ''
-      }`}
+      className={`relative overflow-hidden rounded-3xl border bg-gradient-to-br from-[#071326] via-stadium-900/95 to-emerald-950/45 p-5 sm:p-7 shadow-2xl stadium-grid transition-colors duration-500 ${frameEventClass}`}
     >
       {/* Top broadcast emerald-cyan floodlight edge */}
       <div
@@ -384,7 +386,7 @@ export function ScoreboardHero({
           </motion.div>
         )}
       </AnimatePresence>
-    </motion.section>
+    </section>
   );
 }
 

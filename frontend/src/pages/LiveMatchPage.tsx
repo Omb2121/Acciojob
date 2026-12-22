@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { useStadiumPageMotion } from '../hooks/useStadiumMotion';
 import {
   BarChart3,
   ChevronLeft,
@@ -100,10 +101,13 @@ function buildReplayMatchSnapshot(liveMatch: MatchSummary, replayBall: BallRecor
 }
 
 export function LiveMatchPage() {
+  const pageRef = useRef<HTMLDivElement | null>(null);
   const { match, scorecard, intelligence, balls, wsStatus, wsMeta, lastSeq, loading, error, refreshMatch, reconnectWs } = useMatch();
   const [tab, setTab] = useState<'commentary' | 'scorecard' | 'worm'>('commentary');
   const [feedMode, setFeedMode] = useState<'live' | 'replay'>('live');
   const [replaySeq, setReplaySeq] = useState<number | null>(null);
+
+  useStadiumPageMotion(pageRef, [Boolean(match)]);
 
   // Deduplicated ordered ascending list of stored deliveries for synchronized historical scrubbing
   const orderedBallsAsc = useMemo(() => {
@@ -155,13 +159,13 @@ export function LiveMatchPage() {
   }
 
   return (
-    <div className="relative space-y-6">
+    <div ref={pageRef} className="relative space-y-6">
       {/* Whisper-subtle CSS stadium floodlight atmosphere (opacity-only GPU animation) */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 -z-10 hidden sm:block stadium-atmosphere"
       />
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div data-gsap="hero" className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display type-page font-bold text-white">Live Match Arena</h1>
           <p className="text-xs text-slate-400">
@@ -293,6 +297,7 @@ export function LiveMatchPage() {
 
       {/* Tab switcher with sliding active pill */}
       <div
+        data-gsap="hero"
         role="tablist"
         aria-label="Match views"
         className="flex w-full sm:w-auto sm:inline-flex overflow-x-auto rounded-xl border border-white/10 bg-stadium-900/75 p-1 gap-1"

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useStadiumPageMotion } from '../hooks/useStadiumMotion';
 import {
   AlertTriangle,
   Check,
@@ -48,8 +49,10 @@ function ballShort(b: BallRecord) {
 }
 
 export function WhatIfLabPage() {
+  const pageRef = useRef<HTMLDivElement | null>(null);
   const { matchId, match, balls } = useMatch();
   const [mode, setMode] = useState<'ball-fork' | 'scenario'>('ball-fork');
+  useStadiumPageMotion(pageRef, []);
 
   // Ball-fork controls
   const [selectedSeq, setSelectedSeq] = useState<number | null>(null);
@@ -150,9 +153,9 @@ export function WhatIfLabPage() {
   const keyWicketOrBoundary = currentRoundBalls.find((b) => b.eventType === 'wicket' || b.eventType === 'six' || b.eventType === 'four');
 
   return (
-    <div className="space-y-6">
+    <div ref={pageRef} className="space-y-6">
       {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div data-gsap="hero" className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1">
           <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/10 px-3 py-0.5 text-[11px] font-semibold text-emerald-300">
             <FlaskConical className="h-3.5 w-3.5" />
@@ -172,6 +175,7 @@ export function WhatIfLabPage() {
 
       {/* Explicit Hypothetical Disclaimer Banner */}
       <div
+        data-gsap="hero"
         role="note"
         className="flex items-start gap-2.5 rounded-2xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs text-amber-200"
       >
@@ -211,7 +215,7 @@ export function WhatIfLabPage() {
 
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Left Controls */}
-        <div className="lg:col-span-4 space-y-4">
+        <div data-gsap="stagger" className="lg:col-span-4 space-y-4">
           {mode === 'ball-fork' ? (
             <div className="glass-panel p-5 space-y-4">
               <div className="flex items-center justify-between">
@@ -464,7 +468,7 @@ export function WhatIfLabPage() {
         </div>
 
         {/* Right Results */}
-        <div className="lg:col-span-8 space-y-5">
+        <div data-gsap="stagger" className="lg:col-span-8 space-y-5">
           {error && <ErrorBanner message={error} />}
 
           {!result && !running && (

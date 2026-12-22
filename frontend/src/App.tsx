@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { AnimatePresence, motion, MotionConfig } from 'framer-motion';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { MotionConfig } from 'framer-motion';
 import { AuthProvider } from './context/AuthContext';
 import { MatchProvider } from './context/MatchContext';
 import { Layout } from './components/Layout';
@@ -22,39 +22,30 @@ const AdminDashboardPage = lazy(() =>
   import('./pages/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage }))
 );
 
-function AnimatedRoutes() {
-  const location = useLocation();
+function AppRoutes() {
+  // GSAP owns page entrances & ScrollTrigger inside each page via useStadiumPageMotion
+  // so there is zero competing Framer Motion route wrapper delaying mounts.
   return (
     <Suspense fallback={<LoadingState label="Loading stadium module..." />}>
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={location.pathname}
-          initial={{ opacity: 0, y: 10, scale: 0.994 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: -6, scale: 0.996 }}
-          transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-        >
-          <Routes location={location}>
-            <Route path="/" element={<LandingPage />} />
-            <Route path="/auth" element={<AuthPage />} />
-            <Route path="/live" element={<LiveMatchPage />} />
-            <Route path="/predictions" element={<PredictionsPage />} />
-            <Route path="/chat" element={<ChatPage />} />
-            <Route path="/ask" element={<AskPage />} />
-            <Route path="/what-if" element={<WhatIfLabPage />} />
-            <Route path="/stream" element={<StreamObservabilityPage />} />
-            <Route
-              path="/admin"
-              element={
-                <ProtectedRoute requiredRole="admin">
-                  <AdminDashboardPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </motion.div>
-      </AnimatePresence>
+      <Routes>
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/auth" element={<AuthPage />} />
+        <Route path="/live" element={<LiveMatchPage />} />
+        <Route path="/predictions" element={<PredictionsPage />} />
+        <Route path="/chat" element={<ChatPage />} />
+        <Route path="/ask" element={<AskPage />} />
+        <Route path="/what-if" element={<WhatIfLabPage />} />
+        <Route path="/stream" element={<StreamObservabilityPage />} />
+        <Route
+          path="/admin"
+          element={
+            <ProtectedRoute requiredRole="admin">
+              <AdminDashboardPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
     </Suspense>
   );
 }
@@ -66,7 +57,7 @@ export default function App() {
         <AuthProvider>
           <MatchProvider matchId="demo">
             <Layout>
-              <AnimatedRoutes />
+              <AppRoutes />
             </Layout>
           </MatchProvider>
         </AuthProvider>

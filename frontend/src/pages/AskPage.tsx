@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { useStadiumPageMotion } from '../hooks/useStadiumMotion';
 import {
   Bot,
   Check,
@@ -29,7 +30,9 @@ const SUGGESTED_QUESTIONS = [
 
 export function AskPage() {
   const prefersReduced = useReducedMotion();
+  const pageRef = useRef<HTMLDivElement | null>(null);
   const { matchId, match, intelligence } = useMatch();
+  useStadiumPageMotion(pageRef, []);
   const [question, setQuestion] = useState('');
   const [loading, setLoading] = useState(false);
   const [activeQuery, setActiveQuery] = useState<string | null>(null);
@@ -77,9 +80,9 @@ export function AskPage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col h-[calc(100dvh-11.75rem)] sm:h-auto min-h-[460px] gap-3 sm:gap-5">
+    <div ref={pageRef} className="mx-auto flex max-w-4xl flex-col h-[calc(100dvh-11.75rem)] sm:h-auto min-h-[460px] gap-3 sm:gap-5">
       {/* Compact Header */}
-      <div className="space-y-1 shrink-0">
+      <div data-gsap="hero" className="space-y-1 shrink-0">
         <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
           <Database className="h-3 w-3" />
           Backend-Computed MongoDB Truth
@@ -91,7 +94,7 @@ export function AskPage() {
       </div>
 
       {/* Horizontal Question Suggestions (scroll-snap on mobile, wrap on desktop) */}
-      <div className="shrink-0 space-y-1.5">
+      <div data-gsap="hero" className="shrink-0 space-y-1.5">
         <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
           Suggested Match Questions
         </span>
@@ -341,6 +344,7 @@ export function AskPage() {
 
       {/* Sticky Message Composer */}
       <form
+        data-gsap="stagger"
         onSubmit={(e) => {
           e.preventDefault();
           askQuestion(question);

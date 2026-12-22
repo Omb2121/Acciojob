@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Link } from 'react-router-dom';
+import { useStadiumPageMotion } from '../hooks/useStadiumMotion';
 import { BarChart2, CheckCircle2, Loader2, MessageSquare, Plus, Send, ShieldAlert, ShieldCheck, Users, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useMatch } from '../context/MatchContext';
@@ -12,7 +13,9 @@ const REACTION_EMOJIS = ['🔥', '🎉', '👏', '😱'] as const;
 
 export function ChatPage() {
   const prefersReduced = useReducedMotion();
+  const pageRef = useRef<HTMLDivElement | null>(null);
   const { user } = useAuth();
+  useStadiumPageMotion(pageRef, []);
   const {
     chatMessages,
     polls,
@@ -157,9 +160,9 @@ export function ChatPage() {
   }
 
   return (
-    <div className="space-y-4">
+    <div ref={pageRef} className="space-y-4">
       {/* Compact Header */}
-      <div className="flex flex-wrap items-end justify-between gap-2.5">
+      <div data-gsap="hero" className="flex flex-wrap items-end justify-between gap-2.5">
         <div>
           <h1 className="font-display type-page font-bold text-white">Fan Community & Lounge</h1>
           <p className="text-xs text-slate-400">
@@ -240,7 +243,7 @@ export function ChatPage() {
 
       <div className="grid gap-5 lg:grid-cols-12">
         {/* Full-height Live Chat Area */}
-        <div className="lg:col-span-8 broadcast-panel relative flex flex-col overflow-hidden h-[calc(100dvh-14.5rem)] sm:h-[calc(100vh-245px)] min-h-[390px] max-h-[640px]">
+        <div data-gsap="stagger" className="lg:col-span-8 broadcast-panel relative flex flex-col overflow-hidden h-[calc(100dvh-14.5rem)] sm:h-[calc(100vh-245px)] min-h-[390px] max-h-[640px]">
           <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-cyan-400/60 via-emerald-400/80 to-transparent" />
           <div className="flex items-center justify-between border-b border-white/10 bg-stadium-850/70 px-4 py-2.5 text-xs">
             <div className="flex items-center gap-2 text-slate-200 font-semibold">
@@ -409,7 +412,7 @@ export function ChatPage() {
         </div>
 
         {/* Live Match Polls Column */}
-        <div className="lg:col-span-4 space-y-4">
+        <div data-gsap="stagger" className="lg:col-span-4 space-y-4">
           <div className="broadcast-panel p-4 space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">

@@ -21,6 +21,7 @@ export default defineConfig({
       output: {
         manualChunks: {
           'react-vendor': ['react', 'react-dom', 'react-router-dom'],
+          'gsap-vendor': ['gsap', '@gsap/react'],
           'motion-vendor': ['framer-motion'],
           'recharts-vendor': ['recharts'],
         },

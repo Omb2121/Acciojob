@@ -1,6 +1,7 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
+import { useStadiumPageMotion } from '../hooks/useStadiumMotion';
 import { Check, CheckCircle2, Clock, Lock, ShieldCheck, Sparkles, Trophy } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useMatch } from '../context/MatchContext';
@@ -22,8 +23,10 @@ const BUCKETS: Array<{ value: PredictionBucket; label: string; hint: string }> =
 ];
 
 export function PredictionsPage() {
+  const pageRef = useRef<HTMLDivElement | null>(null);
   const { user, refreshUser } = useAuth();
   const { match, intelligence, leaderboard, refreshLeaderboard, matchId } = useMatch();
+  useStadiumPageMotion(pageRef, []);
   const inn = match?.activeInnings;
   const forecast = intelligence?.nextOverForecast;
 
@@ -136,8 +139,8 @@ export function PredictionsPage() {
   });
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div ref={pageRef} className="space-y-6">
+      <div data-gsap="hero" className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display type-page font-bold text-white">Predictions & Live Leaderboard</h1>
           <p className="text-xs text-slate-400">
@@ -157,7 +160,7 @@ export function PredictionsPage() {
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="lg:col-span-7 space-y-6 min-w-0">
           {/* Prediction Arena Card */}
-          <div className="broadcast-panel relative overflow-hidden p-5 sm:p-6 space-y-5">
+          <div data-gsap="stagger" className="broadcast-panel relative overflow-hidden p-5 sm:p-6 space-y-5">
             <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-emerald-400/80 via-cyan-400/70 to-amber-400/60" />
 
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -408,7 +411,7 @@ export function PredictionsPage() {
         </div>
 
         {/* Animated Live Leaderboard (sits below prediction card on mobile!) */}
-        <div className="lg:col-span-5 space-y-6 min-w-0">
+        <div data-gsap="stagger" className="lg:col-span-5 space-y-6 min-w-0">
           <div className="broadcast-panel overflow-hidden">
             <div className="flex items-center justify-between border-b border-white/10 bg-stadium-850/70 px-5 py-3.5">
               <div className="flex items-center gap-2">
@@ -478,7 +481,7 @@ export function PredictionsPage() {
       </div>
 
       {/* Player Performance Comparisons */}
-      <section aria-label="Player performance comparisons" className="space-y-3">
+      <section data-gsap="reveal" aria-label="Player performance comparisons" className="space-y-3">
         <div className="flex items-center gap-2">
           <CheckCircle2 className="h-4 w-4 text-emerald-400" />
           <h2 className="font-display text-base font-bold text-white">Player Performance Comparisons</h2>

@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Link, NavLink, useLocation } from 'react-router-dom';
+import { gsap, useGSAP } from '../lib/gsap';
 import {
   Activity,
   Bot,
@@ -45,7 +46,35 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const { match, wsStatus, wsMeta, lastSeq, reconnectWs } = useMatch();
   const location = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
+  const headerRef = useRef<HTMLElement | null>(null);
   const inn = match?.activeInnings;
+
+  // GSAP header mount choreography (logo + nav links stagger)
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        gsap.from('[data-gsap="nav-brand"]', {
+          x: -16,
+          opacity: 0,
+          duration: 0.55,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+        });
+        gsap.from('[data-gsap="nav-item"]', {
+          y: -10,
+          opacity: 0,
+          duration: 0.45,
+          stagger: 0.04,
+          delay: 0.08,
+          ease: 'power2.out',
+          clearProps: 'transform,opacity',
+        });
+      });
+      return () => mm.revert();
+    },
+    { scope: headerRef }
+  );
 
   useEffect(() => {
     setMoreOpen(false);
@@ -76,9 +105,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </a>
 
       {/* Top sticky header (mobile compact + tablet compact nav + desktop full nav) */}
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-stadium-950/90 backdrop-blur-xl safe-top">
+      <header ref={headerRef} className="sticky top-0 z-40 border-b border-white/10 bg-stadium-950/90 backdrop-blur-xl safe-top">
         <div className="mx-auto flex w-full max-w-7xl 2xl:max-w-[1520px] items-center justify-between gap-2 sm:gap-3 px-3 py-2.5 sm:px-5 lg:px-6">
-          <Link to="/" className="flex items-center gap-2 shrink-0 group min-h-[44px]">
+          <Link data-gsap="nav-brand" to="/" className="flex items-center gap-2 shrink-0 group min-h-[44px]">
             <div className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 text-stadium-950 shadow-glow-sm transition group-hover:scale-105">
               <Zap className="h-4 w-4 sm:h-5 sm:w-5 fill-current" />
             </div>
@@ -100,6 +129,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 key={to}
                 to={to}
                 end={end}
+                data-gsap="nav-item"
                 className={({ isActive }) =>
                   `relative flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 xl:px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
                     isActive ? 'text-stadium-950' : 'text-slate-300 hover:bg-white/5 hover:text-white'

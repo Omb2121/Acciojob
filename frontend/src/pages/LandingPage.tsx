@@ -1,6 +1,7 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Link } from 'react-router-dom';
+import { useStadiumPageMotion } from '../hooks/useStadiumMotion';
 import {
   Activity,
   ArrowRight,
@@ -26,6 +27,7 @@ import { RechartsMomentumChart } from '../components/RechartsAnalytics';
 
 export function LandingPage() {
   const prefersReduced = useReducedMotion();
+  const pageRef = useRef<HTMLDivElement | null>(null);
   const {
     match,
     intelligence,
@@ -46,6 +48,9 @@ export function LandingPage() {
   const partnership = intelligence?.partnership;
   const topBatter = intelligence?.playerImpact?.batters?.[0] || null;
   const topBowler = intelligence?.playerImpact?.bowlers?.[0] || null;
+
+  // GSAP entrance timeline + ScrollTrigger reveals (auto-reverted on unmount)
+  useStadiumPageMotion(pageRef, [Boolean(match)]);
 
   // Deduplicate recent events strictly by monotonically increasing seq
   // so WebSocket reconnect/replay can never render duplicate timeline rows.
@@ -107,12 +112,9 @@ export function LandingPage() {
   ];
 
   return (
-    <div className="space-y-6">
-      {/* Premium Broadcast Command Center Hero */}
-      <motion.section
-        initial={prefersReduced ? false : { opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+    <div ref={pageRef} className="space-y-6">
+      {/* Premium Broadcast Command Center Hero (GSAP animated) */}
+      <section
         className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-stadium-900/90 via-stadium-950/95 to-emerald-950/35 px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-7 stadium-grid shadow-2xl"
       >
         {/* Subtle floodlight top edge & ambient glow */}
@@ -122,7 +124,7 @@ export function LandingPage() {
 
         <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-2.5 max-w-3xl min-w-0">
-            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[10px] font-semibold uppercase tracking-[0.14em]">
+            <div data-gsap="hero" className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[10px] font-semibold uppercase tracking-[0.14em]">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-0.5 text-emerald-300">
                 <LiveBeacon tone={wsStatus === 'live' ? 'emerald' : 'amber'} active={wsStatus !== 'offline'} size="xs" />
                 {wsStatus === 'live' ? 'Broadcast Live' : `Stream ${wsStatus}`}
@@ -141,20 +143,20 @@ export function LandingPage() {
               </span>
             </div>
 
-            <h1 className="font-display type-hero font-bold tracking-tight text-white">
+            <h1 data-gsap="hero" className="font-display type-hero font-bold tracking-tight text-white">
               Krikbuzz Live —{' '}
               <span className="bg-gradient-to-r from-emerald-300 via-teal-300 to-cyan-300 bg-clip-text text-transparent">
                 Every Ball Persisted. Replayed. Simulated. Understood.
               </span>
             </h1>
 
-            <p className="hidden sm:block text-xs sm:text-sm text-slate-300/90 max-w-2xl leading-relaxed">
+            <p data-gsap="hero" className="hidden sm:block text-xs sm:text-sm text-slate-300/90 max-w-2xl leading-relaxed">
               Your intelligent stadium command center — real-time MongoDB-backed scoring, race-safe WebSocket replay, live Gemini analytics, and a 1,000-trial counterfactual What-If Lab.
             </p>
           </div>
 
           {/* Primary CTAs — full-width stacked on mobile, clean horizontal row on tablet/desktop */}
-          <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row gap-2.5 w-full sm:w-auto shrink-0">
+          <div data-gsap="hero" className="flex flex-col sm:flex-row lg:flex-col xl:flex-row gap-2.5 w-full sm:w-auto shrink-0">
             <Link
               to="/live"
               className="group relative inline-flex min-h-[46px] w-full sm:w-auto items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 px-6 py-2.5 text-sm font-bold text-stadium-950 shadow-glow transition duration-200 hover:brightness-110 active:scale-[0.98]"
@@ -174,7 +176,7 @@ export function LandingPage() {
             </div>
           </div>
         </div>
-      </motion.section>
+      </section>
 
       {error && <ErrorBanner message={error} onRetry={refreshMatch} />}
 
@@ -198,7 +200,7 @@ export function LandingPage() {
           {/* 4-Card KPI Strip: CRR · Projected Score · Win Probability · Partnership */}
           <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
             {/* Current Run Rate */}
-            <div className="broadcast-panel p-4 space-y-1 transition duration-200 hover:-translate-y-0.5 hover:border-emerald-400/40 hover:shadow-glow-sm">
+            <div data-gsap="stagger" className="broadcast-panel p-4 space-y-1 transition duration-200 hover:-translate-y-0.5 hover:border-emerald-400/40 hover:shadow-glow-sm">
               <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                 <TrendingUp className="h-3.5 w-3.5 text-emerald-400" />
                 Current Run Rate
@@ -214,7 +216,7 @@ export function LandingPage() {
             </div>
 
             {/* Projected Score */}
-            <div className="broadcast-panel p-4 space-y-1 transition duration-200 hover:-translate-y-0.5 hover:border-cyan-400/40 hover:shadow-glow-sm">
+            <div data-gsap="stagger" className="broadcast-panel p-4 space-y-1 transition duration-200 hover:-translate-y-0.5 hover:border-cyan-400/40 hover:shadow-glow-sm">
               <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                 <Crosshair className="h-3.5 w-3.5 text-cyan-400" />
                 Projected Score
@@ -234,7 +236,7 @@ export function LandingPage() {
             </div>
 
             {/* Win Probability (Model Output) */}
-            <div className="broadcast-panel p-4 space-y-2 transition duration-200 hover:-translate-y-0.5 hover:border-emerald-400/40 hover:shadow-glow-sm">
+            <div data-gsap="stagger" className="broadcast-panel p-4 space-y-2 transition duration-200 hover:-translate-y-0.5 hover:border-emerald-400/40 hover:shadow-glow-sm">
               <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                 <span className="inline-flex items-center gap-1.5">
                   <Sparkles className="h-3.5 w-3.5 text-amber-400" />
@@ -273,7 +275,7 @@ export function LandingPage() {
             </div>
 
             {/* Live Partnership (Computed from persisted balls) */}
-            <div className="broadcast-panel p-4 space-y-1 transition duration-200 hover:-translate-y-0.5 hover:border-amber-400/40 hover:shadow-glow-sm">
+            <div data-gsap="stagger" className="broadcast-panel p-4 space-y-1 transition duration-200 hover:-translate-y-0.5 hover:border-amber-400/40 hover:shadow-glow-sm">
               <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                 <Handshake className="h-3.5 w-3.5 text-amber-400" />
                 Current Partnership
@@ -295,7 +297,7 @@ export function LandingPage() {
           </div>
 
           {/* Momentum Chart + Recent Events Timeline + Player Impact */}
-          <div className="grid gap-5 lg:grid-cols-12">
+          <div data-gsap="reveal" className="grid gap-5 lg:grid-cols-12">
             <div className="lg:col-span-7 space-y-4 min-w-0">
               <RechartsMomentumChart
                 data={intelligence?.momentum || []}
@@ -417,14 +419,14 @@ export function LandingPage() {
       )}
 
       {/* Stadium Modules */}
-      <section aria-label="Stadium features" className="space-y-3">
+      <section data-gsap="scroll-group" aria-label="Stadium features" className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="font-display text-lg font-bold text-white">Stadium Modules</h2>
           <span className="text-xs text-slate-400 hidden sm:inline">All routes connected to live backend APIs</span>
         </div>
         <div className="grid gap-3.5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
           {modules.map(({ to, icon: Icon, title, desc, badge }) => (
-            <Link key={to} to={to} className="glass-panel-hover group flex flex-col gap-2.5 p-4">
+            <Link key={to} data-gsap="scroll-item" to={to} className="glass-panel-hover group flex flex-col gap-2.5 p-4">
               <div className="flex items-center justify-between">
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-500/25 bg-emerald-500/10 text-emerald-400 transition group-hover:scale-105">
                   <Icon className="h-4 w-4" />
@@ -448,7 +450,7 @@ export function LandingPage() {
       </section>
 
       {/* Quick Predictor Standings */}
-      <section className="glass-panel p-4 sm:p-5">
+      <section data-gsap="reveal" className="glass-panel p-4 sm:p-5">
         <div className="mb-3 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Trophy className="h-4 w-4 text-amber-400" />
