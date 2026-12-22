@@ -117,8 +117,8 @@ export function LandingPage() {
       >
         {/* Subtle floodlight top edge & ambient glow */}
         <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-emerald-400/85 to-cyan-400/75" />
-        <div className="pointer-events-none absolute -right-24 -top-24 h-60 w-60 rounded-full bg-emerald-500/10 blur-3xl" />
-        <div className="pointer-events-none absolute -left-24 -bottom-24 h-52 w-52 rounded-full bg-cyan-500/8 blur-3xl" />
+        <div className="pointer-events-none hidden sm:block absolute -right-24 -top-24 h-60 w-60 rounded-full bg-emerald-500/10 blur-3xl" />
+        <div className="pointer-events-none hidden sm:block absolute -left-24 -bottom-24 h-52 w-52 rounded-full bg-cyan-500/8 blur-3xl" />
 
         <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-2.5 max-w-3xl min-w-0">

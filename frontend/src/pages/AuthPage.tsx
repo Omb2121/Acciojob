@@ -83,7 +83,7 @@ export function AuthPage() {
                 Username
               </label>
               <div className="relative">
-                <UserIcon className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-500" />
+                <UserIcon className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
                 <input
                   id="auth-username"
                   type="text"
@@ -104,7 +104,7 @@ export function AuthPage() {
               Email Address
             </label>
             <div className="relative">
-              <Mail className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-500" />
+              <Mail className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
               <input
                 id="auth-email"
                 type="email"
@@ -122,7 +122,7 @@ export function AuthPage() {
               Password
             </label>
             <div className="relative">
-              <Lock className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-500" />
+              <Lock className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
               <input
                 id="auth-password"
                 type={showPassword ? 'text' : 'password'}
@@ -137,7 +137,7 @@ export function AuthPage() {
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="absolute right-3 top-2.5 text-slate-500 transition hover:text-slate-300"
+                className="absolute right-3 top-2.5 text-slate-400 transition hover:text-slate-200"
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>

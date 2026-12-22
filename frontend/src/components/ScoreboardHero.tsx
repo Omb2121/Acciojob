@@ -101,8 +101,8 @@ export function ScoreboardHero({
             : 'bg-gradient-to-r from-transparent via-emerald-400/90 to-cyan-400/70'
         }`}
       />
-      <div className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-emerald-500/12 blur-3xl" />
-      <div className="pointer-events-none absolute -left-20 -bottom-24 h-56 w-56 rounded-full bg-cyan-500/10 blur-3xl" />
+      <div className="pointer-events-none hidden sm:block absolute -right-24 -top-24 h-64 w-64 rounded-full bg-emerald-500/12 blur-3xl" />
+      <div className="pointer-events-none hidden sm:block absolute -left-20 -bottom-24 h-56 w-56 rounded-full bg-cyan-500/10 blur-3xl" />
 
       {/* Event-driven boundary celebration or wicket impact SVG overlays */}
       {liveBurst && (liveBurst.eventType === 'four' || liveBurst.eventType === 'six') && (
@@ -330,7 +330,7 @@ export function ScoreboardHero({
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             {recentBalls.length === 0 ? (
-              <span className="text-xs text-slate-500">Waiting for next delivery...</span>
+              <span className="text-xs text-slate-400">Waiting for next delivery...</span>
             ) : (
               <AnimatePresence initial={false}>
                 {recentBalls.map((b, idx) => {

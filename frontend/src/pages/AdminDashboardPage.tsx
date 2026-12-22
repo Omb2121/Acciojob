@@ -233,11 +233,11 @@ export function AdminDashboardPage() {
 
           <div className="grid grid-cols-2 gap-3 text-xs">
             <div className="rounded-xl border border-white/10 bg-stadium-950/60 p-3">
-              <span className="text-slate-500 block">Interval</span>
+              <span className="text-slate-400 block">Interval</span>
               <span className="stat-mono font-bold text-white">{overview?.simulator.intervalMs ?? 2800} ms</span>
             </div>
             <div className="rounded-xl border border-white/10 bg-stadium-950/60 p-3">
-              <span className="text-slate-500 block">Auto-ticks this boot</span>
+              <span className="text-slate-400 block">Auto-ticks this boot</span>
               <span className="stat-mono font-bold text-white">{overview?.simulator.ticksCount ?? 0}</span>
             </div>
           </div>
@@ -252,7 +252,7 @@ export function AdminDashboardPage() {
               Start New Round
             </button>
           </div>
-          <p className="text-[11px] text-slate-500">
+          <p className="text-[11px] text-slate-400">
             Starting a new round resets innings scores to 0/0 while keeping the global sequence counter climbing forever.
           </p>
         </div>

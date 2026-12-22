@@ -232,7 +232,7 @@ export function WhatIfLabPage() {
 
               <div className="max-h-56 overflow-y-auto space-y-1.5 pr-1" role="listbox" aria-label="Completed deliveries">
                 {currentRoundBalls.length === 0 ? (
-                  <p className="py-4 text-center text-xs text-slate-500">
+                  <p className="py-4 text-center text-xs text-slate-400">
                     Waiting for completed deliveries to fork...
                   </p>
                 ) : (
@@ -623,7 +623,7 @@ export function WhatIfLabPage() {
                     <Sparkles className="h-4 w-4" />
                     Hypothetical Analyst Explanation
                   </div>
-                  <span className="stat-mono text-[10px] uppercase tracking-wider text-slate-500">
+                  <span className="stat-mono text-[10px] uppercase tracking-wider text-slate-400">
                     {result.explanationSource === 'gemini' ? 'Gemini AI' : 'Grounded Summary'} • seed #{result.reproducibility?.seed} • persisted: false
                   </span>
                 </div>
@@ -704,7 +704,7 @@ function CompareTile({
         {trend === 'up' && <TrendingUp className="h-4 w-4" />}
         {trend === 'down' && <TrendingDown className="h-4 w-4" />}
       </div>
-      <span className="mt-0.5 block text-[11px] text-slate-500">{sub}</span>
+      <span className="mt-0.5 block text-[11px] text-slate-400">{sub}</span>
     </div>
   );
 }
