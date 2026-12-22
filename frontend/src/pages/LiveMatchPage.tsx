@@ -1,8 +1,9 @@
-import { useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useStadiumPageMotion } from '../hooks/useStadiumMotion';
 import {
   BarChart3,
+  Box,
   ChevronLeft,
   ChevronRight,
   ClipboardList,
@@ -11,6 +12,9 @@ import {
   RefreshCw,
   SkipForward,
 } from 'lucide-react';
+import { StadiumLoading } from '../components/Stadium3D/StadiumLoading';
+
+const LazyStadiumScene = lazy(() => import('../components/Stadium3D/StadiumScene'));
 import { useMatch } from '../context/MatchContext';
 import { ScoreboardHero } from '../components/ScoreboardHero';
 import { BallFeed } from '../components/BallFeed';
@@ -103,7 +107,7 @@ function buildReplayMatchSnapshot(liveMatch: MatchSummary, replayBall: BallRecor
 export function LiveMatchPage() {
   const pageRef = useRef<HTMLDivElement | null>(null);
   const { match, scorecard, intelligence, balls, wsStatus, wsMeta, lastSeq, loading, error, refreshMatch, reconnectWs } = useMatch();
-  const [tab, setTab] = useState<'commentary' | 'scorecard' | 'worm'>('commentary');
+  const [tab, setTab] = useState<'commentary' | 'stadium3d' | 'scorecard' | 'worm'>('commentary');
   const [feedMode, setFeedMode] = useState<'live' | 'replay'>('live');
   const [replaySeq, setReplaySeq] = useState<number | null>(null);
 
@@ -303,7 +307,8 @@ export function LiveMatchPage() {
         className="flex w-full sm:w-auto sm:inline-flex overflow-x-auto rounded-xl border border-white/10 bg-stadium-900/75 p-1 gap-1"
       >
         {[
-          { id: 'commentary', label: 'Ball-by-Ball', icon: Radio },
+          { id: 'commentary', label: 'Ball-by-Ball (2D)', icon: Radio },
+          { id: 'stadium3d', label: 'Stadium 3D', icon: Box },
           { id: 'scorecard', label: 'Scorecard', icon: ClipboardList },
           { id: 'worm', label: 'Match Analytics', icon: BarChart3 },
         ].map(({ id, label, icon: Icon }) => {
@@ -356,6 +361,37 @@ export function LiveMatchPage() {
             </div>
             <div className="lg:col-span-7 space-y-5">
               <BallFeed balls={displayBallsDesc} maxItems={50} highlightSeq={replayBall?.seq ?? null} />
+            </div>
+          </motion.div>
+        )}
+
+        {tab === 'stadium3d' && (
+          <motion.div
+            key="tab-stadium3d"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            className="space-y-6"
+          >
+            {effectiveMatch && (
+              <Suspense fallback={<StadiumLoading />}>
+                <LazyStadiumScene
+                  match={effectiveMatch}
+                  balls={displayBallsDesc}
+                  selectedBallOverride={replayBall}
+                  isReplay={feedMode === 'replay'}
+                  onSwitch2D={() => setTab('commentary')}
+                />
+              </Suspense>
+            )}
+            <div className="grid gap-6 lg:grid-cols-12">
+              <div className="lg:col-span-5">
+                {effectiveMatch && <MatchPulsePanel match={effectiveMatch} balls={displayBallsDesc} />}
+              </div>
+              <div className="lg:col-span-7">
+                <BallFeed balls={displayBallsDesc} maxItems={12} highlightSeq={replayBall?.seq ?? null} />
+              </div>
             </div>
           </motion.div>
         )}

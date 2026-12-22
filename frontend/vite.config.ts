@@ -24,6 +24,7 @@ export default defineConfig({
           'gsap-vendor': ['gsap', '@gsap/react'],
           'motion-vendor': ['framer-motion'],
           'recharts-vendor': ['recharts'],
+          'three-vendor': ['three', '@react-three/fiber', '@react-three/drei'],
         },
       },
     },
