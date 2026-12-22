@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import { useStadiumPageMotion } from '../hooks/useStadiumMotion';
+import { useStadiumPageMotion, useGsapAmbientGlow } from '../hooks/useStadiumMotion';
 import {
   Activity,
   ArrowRight,
@@ -28,6 +28,7 @@ import { RechartsMomentumChart } from '../components/RechartsAnalytics';
 export function LandingPage() {
   const prefersReduced = useReducedMotion();
   const pageRef = useRef<HTMLDivElement | null>(null);
+  const ambientOrbRef = useRef<HTMLDivElement | null>(null);
   const {
     match,
     intelligence,
@@ -49,8 +50,9 @@ export function LandingPage() {
   const topBatter = intelligence?.playerImpact?.batters?.[0] || null;
   const topBowler = intelligence?.playerImpact?.bowlers?.[0] || null;
 
-  // GSAP entrance timeline + ScrollTrigger reveals (auto-reverted on unmount)
+  // GSAP entrance timeline + ScrollTrigger reveals + subtle ambient floodlight motion
   useStadiumPageMotion(pageRef, [Boolean(match)]);
+  useGsapAmbientGlow(ambientOrbRef);
 
   // Deduplicate recent events strictly by monotonically increasing seq
   // so WebSocket reconnect/replay can never render duplicate timeline rows.
@@ -119,7 +121,7 @@ export function LandingPage() {
       >
         {/* Subtle floodlight top edge & ambient glow */}
         <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-emerald-400/85 to-cyan-400/75" />
-        <div className="pointer-events-none hidden sm:block absolute -right-24 -top-24 h-60 w-60 rounded-full bg-emerald-500/10 blur-3xl" />
+        <div ref={ambientOrbRef} className="pointer-events-none hidden sm:block absolute -right-24 -top-24 h-60 w-60 rounded-full bg-emerald-500/14 blur-3xl opacity-60" />
         <div className="pointer-events-none hidden sm:block absolute -left-24 -bottom-24 h-52 w-52 rounded-full bg-cyan-500/8 blur-3xl" />
 
         <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">

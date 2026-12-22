@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Link } from 'react-router-dom';
+import { gsap, useGSAP } from '../lib/gsap';
 import { useStadiumPageMotion } from '../hooks/useStadiumMotion';
 import { BarChart2, CheckCircle2, Loader2, MessageSquare, Plus, Send, ShieldAlert, ShieldCheck, Users, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -41,7 +42,22 @@ export function ChatPage() {
   const [pollBusy, setPollBusy] = useState(false);
   const [pollError, setPollError] = useState<string | null>(null);
   const [poppedKey, setPoppedKey] = useState<string | null>(null);
+  const onlineBadgeRef = useRef<HTMLSpanElement | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
+
+  // Subtle GSAP pulse whenever real WS online fan count changes
+  useGSAP(
+    () => {
+      const el = onlineBadgeRef.current;
+      if (!el || onlineFans === 0) return;
+      const mm = gsap.matchMedia();
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        gsap.fromTo(el, { scale: 1.08 }, { scale: 1, duration: 0.35, ease: 'back.out(2)', clearProps: 'transform' });
+      });
+      return () => mm.revert();
+    },
+    { dependencies: [onlineFans] }
+  );
 
   const liveBurst = useBallImpactBurst(balls[0] || null);
 
@@ -170,7 +186,7 @@ export function ChatPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/35 bg-cyan-500/10 px-3 py-1 text-cyan-200 stat-mono">
+          <span ref={onlineBadgeRef} className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/35 bg-cyan-500/10 px-3 py-1 text-cyan-200 stat-mono">
             <Users className="h-3.5 w-3.5" />
             <AnimatedNumber value={onlineFans} /> connected
           </span>

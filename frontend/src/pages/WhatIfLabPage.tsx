@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { gsap, useGSAP } from '../lib/gsap';
 import { useStadiumPageMotion } from '../hooks/useStadiumMotion';
 import {
   AlertTriangle,
@@ -50,6 +51,7 @@ function ballShort(b: BallRecord) {
 
 export function WhatIfLabPage() {
   const pageRef = useRef<HTMLDivElement | null>(null);
+  const resultDeckRef = useRef<HTMLDivElement | null>(null);
   const { matchId, match, balls } = useMatch();
   const [mode, setMode] = useState<'ball-fork' | 'scenario'>('ball-fork');
   useStadiumPageMotion(pageRef, []);
@@ -76,6 +78,30 @@ export function WhatIfLabPage() {
   const [result, setResult] = useState<WhatIfResponse | null>(null);
   const [copiedSeed, setCopiedSeed] = useState(false);
   const [runCounter, setRunCounter] = useState(0);
+
+  // GSAP staggered completion timeline whenever real backend simulation finishes
+  useGSAP(
+    () => {
+      const deck = resultDeckRef.current;
+      if (!deck || runCounter === 0) return;
+      const mm = gsap.matchMedia();
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        const cards = deck.querySelectorAll<HTMLElement>('[data-gsap="sim-card"]');
+        if (cards.length === 0) return;
+        gsap.from(cards, {
+          y: 22,
+          scale: 0.97,
+          opacity: 0,
+          duration: 0.55,
+          stagger: 0.065,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+        });
+      });
+      return () => mm.revert();
+    },
+    { scope: resultDeckRef, dependencies: [runCounter] }
+  );
 
   const currentRoundBalls = balls
     .filter((b) => !match || b.seasonRound === match.seasonRound)
@@ -497,9 +523,9 @@ export function WhatIfLabPage() {
           )}
 
           {result && !running && (
-            <>
+            <div ref={resultDeckRef} className="space-y-5">
               {/* Verified Simulation Completion Banner (reports exact backend trial count) */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-2.5 text-xs text-emerald-100">
+              <div data-gsap="sim-card" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-2.5 text-xs text-emerald-100">
                 <span className="inline-flex items-center gap-2 font-semibold">
                   <CheckCircle2 className="h-4 w-4 text-emerald-300 shrink-0" />
                   Completed {result.parameters.iterations.toLocaleString()} baseline + {result.parameters.iterations.toLocaleString()} modified = {(result.parameters.iterations * 2).toLocaleString()} Monte Carlo simulations
@@ -546,7 +572,7 @@ export function WhatIfLabPage() {
               )}
 
               {/* KPI Comparison Grid */}
-              <div className="grid gap-3 sm:grid-cols-4">
+              <div data-gsap="sim-card" className="grid gap-3 sm:grid-cols-4">
                 <CompareTile
                   label="Actual Branch Median"
                   value={String(result.baselineSummary.median)}
@@ -621,7 +647,7 @@ export function WhatIfLabPage() {
               )}
 
               {/* Gemini Analyst Explanation */}
-              <div className="glass-panel border-emerald-500/25 p-5 space-y-2.5">
+              <div data-gsap="sim-card" className="glass-panel border-emerald-500/25 p-5 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-300">
                     <Sparkles className="h-4 w-4" />
@@ -633,7 +659,7 @@ export function WhatIfLabPage() {
                 </div>
                 <p className="text-sm leading-relaxed text-slate-200">{result.aiExplanation}</p>
               </div>
-            </>
+            </div>
           )}
         </div>
       </div>

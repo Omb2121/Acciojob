@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
+import { gsap, useGSAP } from '../lib/gsap';
 import { useStadiumPageMotion } from '../hooks/useStadiumMotion';
 import { Check, CheckCircle2, Clock, Lock, ShieldCheck, Sparkles, Trophy } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -38,7 +39,26 @@ export function PredictionsPage() {
     counts: { '0-5': 0, '6-10': 0, '11+': 0 },
   });
   const [submitting, setSubmitting] = useState(false);
+  const lockBannerRef = useRef<HTMLDivElement | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string; key: number } | null>(null);
+
+  // GSAP confirmation pulse when prediction locks on backend
+  useGSAP(
+    () => {
+      const el = lockBannerRef.current;
+      if (!el || feedback?.type !== 'ok') return;
+      const mm = gsap.matchMedia();
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        gsap.fromTo(
+          el,
+          { scale: 0.94, opacity: 0, y: -6 },
+          { scale: 1, opacity: 1, y: 0, duration: 0.45, ease: 'back.out(1.8)', clearProps: 'transform,opacity' }
+        );
+      });
+      return () => mm.revert();
+    },
+    { dependencies: [feedback?.key] }
+  );
 
   const openOver = inn?.openPredictionOver || 1;
   const currentInnings = inn?.number || 1;
@@ -272,17 +292,14 @@ export function PredictionsPage() {
                         <ErrorBanner message={feedback.text} />
                       </motion.div>
                     ) : (
-                      <motion.div
+                      <div
+                        ref={lockBannerRef}
                         key={feedback.key}
-                        initial={{ opacity: 0, scale: 0.94, y: -4 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ type: 'spring', stiffness: 380, damping: 24 }}
                         className="flex items-center gap-2.5 rounded-xl border border-emerald-400/55 bg-emerald-500/20 px-4 py-3 text-xs font-semibold text-emerald-100 shadow-glow-sm"
                       >
                         <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-300" />
                         <span>{feedback.text}</span>
-                      </motion.div>
+                      </div>
                     )
                   )}
                 </AnimatePresence>

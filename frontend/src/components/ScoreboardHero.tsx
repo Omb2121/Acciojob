@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { Crosshair, Flame, Target, TrendingUp } from 'lucide-react';
 import type { BallRecord, MatchSummary } from '../types';
-import { useGsapEventPulse } from '../hooks/useStadiumMotion';
+import { useGsapCounter, useGsapEventPulse } from '../hooks/useStadiumMotion';
 import {
   AnimatedNumber,
   BoundaryBurstOverlay,
@@ -52,6 +52,8 @@ export function ScoreboardHero({
 }) {
   const prefersReduced = useReducedMotion();
   const frameRef = useRef<HTMLElement | null>(null);
+  const runsRef = useRef<HTMLSpanElement | null>(null);
+  const wicketsRef = useRef<HTMLSpanElement | null>(null);
   const inn = match.activeInnings;
   const recentBalls = inn
     ? balls
@@ -65,6 +67,8 @@ export function ScoreboardHero({
   // NEVER play live boundary/wicket celebrations when viewing historical replay events
   const liveBurst = suppressCelebrations ? null : rawBurst;
   useGsapEventPulse(frameRef, liveBurst?.seq ?? null, liveBurst?.eventType ?? 'none');
+  useGsapCounter(runsRef, inn?.runs ?? 0, 0);
+  useGsapCounter(wicketsRef, inn?.wickets ?? 0, 0);
 
   if (!inn) return null;
 
@@ -180,15 +184,11 @@ export function ScoreboardHero({
             <h1 className="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
               {inn.battingTeam}
             </h1>
-            <motion.span
-              key={`${inn.runs}-${inn.wickets}`}
-              initial={prefersReduced ? false : { scale: 1.07, y: -2 }}
-              animate={{ scale: 1, y: 0 }}
-              transition={{ type: 'spring', stiffness: 360, damping: 24 }}
+            <span
               className="stat-mono type-score font-bold tracking-tight text-white inline-flex items-baseline"
             >
-              <AnimatedNumber
-                value={inn.runs}
+              <span
+                ref={runsRef}
                 className={
                   liveBurst?.eventType === 'six'
                     ? 'text-emerald-200 transition-colors duration-500'
@@ -196,17 +196,21 @@ export function ScoreboardHero({
                     ? 'text-cyan-200 transition-colors duration-500'
                     : 'text-white transition-colors duration-500'
                 }
-              />
+              >
+                {inn.runs}
+              </span>
               <span className={liveBurst?.eventType === 'wicket' ? 'text-rose-400' : 'text-emerald-400'}>/</span>
-              <AnimatedNumber
-                value={inn.wickets}
+              <span
+                ref={wicketsRef}
                 className={
                   liveBurst?.eventType === 'wicket'
                     ? 'text-rose-300 transition-colors duration-500'
                     : 'text-white transition-colors duration-500'
                 }
-              />
-            </motion.span>
+              >
+                {inn.wickets}
+              </span>
+            </span>
             <span className="stat-mono text-lg font-semibold text-slate-300 sm:text-xl">
               ({inn.overs} / {match.maxOvers}.0 ov)
             </span>

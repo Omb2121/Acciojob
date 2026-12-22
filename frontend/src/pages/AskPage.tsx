@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { gsap, useGSAP } from '../lib/gsap';
 import { useStadiumPageMotion } from '../hooks/useStadiumMotion';
 import {
   Bot,
@@ -41,6 +42,24 @@ export function AskPage() {
   const [expandedEvidence, setExpandedEvidence] = useState<Record<number, boolean>>({});
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
   const feedEndRef = useRef<HTMLDivElement | null>(null);
+  const threadRef = useRef<HTMLDivElement | null>(null);
+
+  // GSAP entrance timeline on each newly appended assistant response
+  useGSAP(
+    () => {
+      const container = threadRef.current;
+      if (!container || history.length === 0) return;
+      const articles = container.querySelectorAll<HTMLElement>('[data-gsap="ask-msg"]');
+      const last = articles[articles.length - 1];
+      if (!last) return;
+      const mm = gsap.matchMedia();
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        gsap.from(last, { y: 20, opacity: 0, scale: 0.985, duration: 0.5, ease: 'power3.out', clearProps: 'transform,opacity' });
+      });
+      return () => mm.revert();
+    },
+    { scope: threadRef, dependencies: [history.length] }
+  );
 
   useEffect(() => {
     feedEndRef.current?.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth' });
@@ -116,6 +135,7 @@ export function AskPage() {
 
       {/* Conversational Thread */}
       <div
+        ref={threadRef}
         className="flex-1 overflow-y-auto space-y-4 pr-1 sm:min-h-[300px]"
         role="log"
         aria-live="polite"
@@ -144,11 +164,9 @@ export function AskPage() {
               const isEvidenceOpen = Boolean(expandedEvidence[idx]);
 
               return (
-                <motion.article
+                <article
+                  data-gsap="ask-msg"
                   key={`${idx}-${item.question}`}
-                  initial={prefersReduced ? false : { opacity: 0, y: 12, scale: 0.985 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  transition={{ type: 'spring', stiffness: 320, damping: 28 }}
                   className="space-y-2.5"
                 >
                   {/* User Bubble */}
@@ -277,7 +295,7 @@ export function AskPage() {
                       </div>
                     )}
                   </div>
-                </motion.article>
+                </article>
               );
             })}
           </AnimatePresence>

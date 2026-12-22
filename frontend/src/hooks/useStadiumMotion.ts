@@ -1,14 +1,13 @@
-import { type RefObject } from 'react';
+import { type RefObject, useRef } from 'react';
 import { gsap, ScrollTrigger, useGSAP } from '../lib/gsap';
 
 /**
  * Reusable GSAP page choreography hook:
  * - Uses official `useGSAP` scoped to `containerRef` (automatic cleanup on unmount / React StrictMode).
- * - Animates above-the-fold `[data-gsap="hero"]` and `[data-gsap="stagger"]` immediately on mount.
- * - Registers `ScrollTrigger` reveals for `[data-gsap="reveal"]` and `[data-gsap="scroll-group"]`.
- * - Uses `gsap.matchMedia()` so `prefers-reduced-motion` never hides content.
- * - Always clears inline `transform,opacity` when done so hover effects and grids remain crisp.
- * - Uses `gsap.from()` so elements stay fully visible (`opacity: 1`) if an animation ever fails.
+ * - Runs a coordinated `gsap.timeline()` for above-the-fold `[data-gsap="hero"]` and `[data-gsap="stagger"]`.
+ * - Registers `ScrollTrigger` reveals strictly for below-the-fold `[data-gsap="reveal"]` and `[data-gsap="scroll-group"]`.
+ * - Respects `prefers-reduced-motion` via `gsap.matchMedia()` so content is never stuck hidden.
+ * - Uses `gsap.from()` + `clearProps: 'transform,opacity'` so elements stay visible if JS fails.
  */
 export function useStadiumPageMotion(
   containerRef: RefObject<HTMLElement | null>,
@@ -22,38 +21,40 @@ export function useStadiumPageMotion(
       const mm = gsap.matchMedia();
 
       mm.add('(prefers-reduced-motion: no-preference)', () => {
+        const tl = gsap.timeline({ defaults: { ease: 'power3.out', clearProps: 'transform,opacity' } });
+
         const heroItems = root.querySelectorAll<HTMLElement>('[data-gsap="hero"]');
         if (heroItems.length > 0) {
-          gsap.from(heroItems, {
+          tl.from(heroItems, {
             y: 26,
             opacity: 0,
-            duration: 0.7,
-            stagger: 0.08,
-            ease: 'power3.out',
-            clearProps: 'transform,opacity',
+            duration: 0.65,
+            stagger: 0.075,
           });
         }
 
         const staggerItems = root.querySelectorAll<HTMLElement>('[data-gsap="stagger"]');
         if (staggerItems.length > 0) {
-          gsap.from(staggerItems, {
-            y: 22,
-            scale: 0.96,
-            opacity: 0,
-            duration: 0.58,
-            stagger: 0.06,
-            delay: 0.14,
-            ease: 'power2.out',
-            clearProps: 'transform,opacity',
-          });
+          tl.from(
+            staggerItems,
+            {
+              y: 22,
+              scale: 0.96,
+              opacity: 0,
+              duration: 0.55,
+              stagger: 0.06,
+              ease: 'power2.out',
+            },
+            heroItems.length > 0 ? '-=0.35' : 0
+          );
         }
 
         const reveals = root.querySelectorAll<HTMLElement>('[data-gsap="reveal"]');
         reveals.forEach((el) => {
           gsap.from(el, {
-            y: 30,
+            y: 28,
             opacity: 0,
-            duration: 0.65,
+            duration: 0.62,
             ease: 'power3.out',
             clearProps: 'transform,opacity',
             scrollTrigger: {
@@ -70,11 +71,11 @@ export function useStadiumPageMotion(
           const cards = group.querySelectorAll<HTMLElement>('[data-gsap="scroll-item"]');
           if (cards.length === 0) return;
           gsap.from(cards, {
-            y: 28,
+            y: 26,
             scale: 0.96,
             opacity: 0,
-            duration: 0.58,
-            stagger: 0.07,
+            duration: 0.55,
+            stagger: 0.065,
             ease: 'power2.out',
             clearProps: 'transform,opacity',
             scrollTrigger: {
@@ -86,7 +87,6 @@ export function useStadiumPageMotion(
           });
         });
 
-        // Refresh triggers after async content mounts cleanly
         requestAnimationFrame(() => ScrollTrigger.refresh());
       });
 
@@ -97,8 +97,8 @@ export function useStadiumPageMotion(
 }
 
 /**
- * Triggers a crisp GSAP celebration pulse on a real live ball event (4, 6, wicket)
- * or re-entrance of a specific element ref whenever `triggerKey` changes.
+ * Triggers a crisp GSAP celebration timeline on a real live ball event (4, 6, wicket).
+ * Never fires during historical replay when `kind === 'none'` or `triggerKey === null`.
  */
 export function useGsapEventPulse(
   targetRef: RefObject<HTMLElement | null>,
@@ -112,29 +112,114 @@ export function useGsapEventPulse(
 
       const mm = gsap.matchMedia();
       mm.add('(prefers-reduced-motion: no-preference)', () => {
+        const tl = gsap.timeline({ defaults: { clearProps: 'transform,boxShadow' } });
         if (kind === 'six') {
-          gsap.fromTo(
+          tl.fromTo(
             el,
-            { scale: 1.035, boxShadow: '0 0 0 2px rgba(52,211,153,0.7), 0 0 42px -4px rgba(16,185,129,0.55)' },
-            { scale: 1, boxShadow: '0 20px 44px -22px rgba(0,0,0,0.8)', duration: 0.75, ease: 'elastic.out(1, 0.55)', clearProps: 'transform,boxShadow' }
+            { scale: 1.032, boxShadow: '0 0 0 2px rgba(52,211,153,0.75), 0 0 46px -4px rgba(16,185,129,0.58)' },
+            { scale: 1, boxShadow: '0 20px 44px -22px rgba(0,0,0,0.8)', duration: 0.78, ease: 'elastic.out(1, 0.5)' }
           );
         } else if (kind === 'four') {
-          gsap.fromTo(
+          tl.fromTo(
             el,
-            { scale: 1.02, boxShadow: '0 0 0 2px rgba(34,211,238,0.65), 0 0 36px -6px rgba(34,211,238,0.45)' },
-            { scale: 1, boxShadow: '0 20px 44px -22px rgba(0,0,0,0.8)', duration: 0.6, ease: 'power3.out', clearProps: 'transform,boxShadow' }
+            { scale: 1.02, boxShadow: '0 0 0 2px rgba(34,211,238,0.7), 0 0 38px -6px rgba(34,211,238,0.48)' },
+            { scale: 1, boxShadow: '0 20px 44px -22px rgba(0,0,0,0.8)', duration: 0.62, ease: 'power3.out' }
           );
         } else if (kind === 'wicket') {
-          gsap.fromTo(
-            el,
-            { x: -7, boxShadow: '0 0 0 2px rgba(244,63,94,0.75), 0 0 44px -6px rgba(244,63,94,0.5)' },
-            { x: 0, boxShadow: '0 20px 44px -22px rgba(0,0,0,0.8)', duration: 0.52, ease: 'elastic.out(1.2, 0.3)', clearProps: 'transform,boxShadow' }
-          );
+          tl.to(el, { x: -8, duration: 0.06, ease: 'power1.out' })
+            .to(el, { x: 8, duration: 0.07, ease: 'power1.inOut' })
+            .to(el, { x: -5, duration: 0.06, ease: 'power1.inOut' })
+            .to(el, { x: 5, duration: 0.06, ease: 'power1.inOut' })
+            .to(el, { x: 0, duration: 0.14, ease: 'power2.out' })
+            .fromTo(
+              el,
+              { boxShadow: '0 0 0 2px rgba(244,63,94,0.8), 0 0 46px -4px rgba(244,63,94,0.55)' },
+              { boxShadow: '0 20px 44px -22px rgba(0,0,0,0.8)', duration: 0.65, ease: 'power2.out' },
+              0
+            );
         }
       });
 
       return () => mm.revert();
     },
     { dependencies: [triggerKey, kind] }
+  );
+}
+
+/**
+ * Smooth ref-driven GSAP number tween (updates DOM textContent directly at 60fps
+ * without triggering React re-renders per frame). Falls back instantly under reduced-motion.
+ */
+export function useGsapCounter(
+  ref: RefObject<HTMLElement | null>,
+  targetValue: number,
+  decimals = 0
+) {
+  const prevRef = useRef<number>(targetValue);
+
+  useGSAP(
+    () => {
+      const el = ref.current;
+      if (!el || !Number.isFinite(targetValue)) return;
+
+      const format = (v: number) => (decimals > 0 ? v.toFixed(decimals) : Math.round(v).toString());
+      const start = prevRef.current;
+
+      if (start === targetValue) {
+        el.textContent = format(targetValue);
+        return;
+      }
+
+      const mm = gsap.matchMedia();
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        const proxy = { val: start };
+        gsap.to(proxy, {
+          val: targetValue,
+          duration: Math.min(0.65, Math.max(0.28, Math.abs(targetValue - start) * 0.06)),
+          ease: 'power2.out',
+          onUpdate: () => {
+            if (ref.current) ref.current.textContent = format(proxy.val);
+          },
+          onComplete: () => {
+            prevRef.current = targetValue;
+            if (ref.current) ref.current.textContent = format(targetValue);
+          },
+        });
+      });
+
+      mm.add('(prefers-reduced-motion: reduce)', () => {
+        prevRef.current = targetValue;
+        el.textContent = format(targetValue);
+      });
+
+      return () => mm.revert();
+    },
+    { dependencies: [targetValue, decimals] }
+  );
+}
+
+/**
+ * Gentle GPU-composited ambient breathing motion for hero floodlight orbs.
+ */
+export function useGsapAmbientGlow(targetRef: RefObject<HTMLElement | null>) {
+  useGSAP(
+    () => {
+      const el = targetRef.current;
+      if (!el) return;
+      const mm = gsap.matchMedia();
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        gsap.to(el, {
+          xPercent: 10,
+          yPercent: 8,
+          opacity: 0.9,
+          duration: 6.5,
+          repeat: -1,
+          yoyo: true,
+          ease: 'sine.inOut',
+        });
+      });
+      return () => mm.revert();
+    },
+    { scope: targetRef }
   );
 }

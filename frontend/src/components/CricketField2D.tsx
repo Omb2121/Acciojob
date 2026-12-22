@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Radio, Target, User, X } from 'lucide-react';
+import { gsap, useGSAP } from '../lib/gsap';
 import type { BallRecord, MatchSummary, ScorecardData } from '../types';
 
 // Deterministic illustrative wagon-wheel direction vector seeded from seq & event type
@@ -158,9 +159,49 @@ export function CricketField2D({
 
   const [pinnedSeq, setPinnedSeq] = useState<number | null>(null);
   const [selectedPlayer, setSelectedPlayer] = useState<'striker' | 'nonStriker' | 'bowler' | null>(null);
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const shotGroupRef = useRef<SVGGElement | null>(null);
 
   const activeBall = selectedBallOverride || recentBalls.find((b) => b.seq === pinnedSeq) || recentBalls[0] || null;
   const shot = activeBall ? getShotVector(activeBall) : null;
+
+  // GSAP SVG delivery replay timeline (bowling path -> shot trail -> boundary ring / wicket burst)
+  useGSAP(
+    () => {
+      const grp = shotGroupRef.current;
+      if (!grp || !activeBall || !shot) return;
+      const mm = gsap.matchMedia();
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        const bowlLine = grp.querySelector<SVGLineElement>('[data-gsap="bowl-line"]');
+        const shotLine = grp.querySelector<SVGLineElement>('[data-gsap="shot-line"]');
+        const ballDot = grp.querySelector<SVGCircleElement>('[data-gsap="ball-dot"]');
+        const ring = grp.querySelector<SVGCircleElement>('[data-gsap="ring"]');
+
+        const tl = gsap.timeline();
+        if (bowlLine) {
+          const len = bowlLine.getTotalLength?.() || 70;
+          tl.fromTo(bowlLine, { strokeDasharray: len, strokeDashoffset: len }, { strokeDashoffset: 0, duration: 0.24, ease: 'power1.out' });
+        }
+        if (shotLine) {
+          const len = shotLine.getTotalLength?.() || 120;
+          tl.fromTo(shotLine, { strokeDasharray: len, strokeDashoffset: len }, { strokeDashoffset: 0, duration: 0.42, ease: 'power3.out' }, '-=0.04');
+        }
+        if (ballDot) {
+          tl.fromTo(ballDot, { attr: { cx: shot.x1, cy: shot.y1 }, opacity: 1 }, { attr: { cx: shot.x2, cy: shot.y2 }, opacity: 0.15, duration: 0.42, ease: 'power3.out' }, '<');
+        }
+        if (ring) {
+          tl.fromTo(
+            ring,
+            { attr: { r: 6 }, opacity: 0.95 },
+            { attr: { r: activeBall.eventType === 'six' ? 46 : 30 }, opacity: 0, duration: 0.72, ease: 'power2.out' },
+            '-=0.14'
+          );
+        }
+      });
+      return () => mm.revert();
+    },
+    { scope: svgRef, dependencies: [activeBall?.seq] }
+  );
 
   const overNum = activeBall?.overNumber ?? inn?.currentOverNumber ?? 1;
   const maxOvers = match.maxOvers || 20;
@@ -210,6 +251,7 @@ export function CricketField2D({
       {/* SVG Stadium */}
       <div className="relative bg-gradient-to-b from-[#04111a] via-[#051a1c] to-[#040c16] p-3 sm:p-4">
         <svg
+          ref={svgRef}
           viewBox="0 0 420 340"
           className="mx-auto block w-full max-w-[440px] h-auto"
           role="img"
@@ -278,104 +320,71 @@ export function CricketField2D({
             />
           ))}
 
-          {/* Animated delivery trajectory */}
-          <AnimatePresence mode="wait">
-            {activeBall && shot && (
-              <motion.g
-                key={activeBall.seq}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.25 }}
-              >
-                {(shot.isBoundary || activeBall.eventType === 'wicket') && (
-                  <>
-                    <motion.circle
-                      cx={activeBall.eventType === 'wicket' ? 210 : shot.x2}
-                      cy={activeBall.eventType === 'wicket' ? 142 : shot.y2}
-                      r="6"
-                      fill="none"
-                      stroke={shot.color}
-                      strokeWidth="2.5"
-                      initial={{ r: 4, opacity: 0.95 }}
-                      animate={{ r: activeBall.eventType === 'six' ? 38 : 26, opacity: 0 }}
-                      transition={{ duration: 0.85, ease: 'easeOut' }}
-                    />
-                    {activeBall.eventType === 'six' && (
-                      <motion.circle
-                        cx={shot.x2}
-                        cy={shot.y2}
-                        r="6"
-                        fill="none"
-                        stroke="#6ee7b7"
-                        strokeWidth="1.6"
-                        initial={{ r: 6, opacity: 0.75 }}
-                        animate={{ r: 50, opacity: 0 }}
-                        transition={{ duration: 1.05, delay: 0.14, ease: 'easeOut' }}
-                      />
-                    )}
-                  </>
-                )}
-
-                {activeBall.eventType === 'wicket' && (
-                  <g>
-                    <motion.rect
-                      x="205" y="136" width="5" height="1.8" rx="0.8" fill="#fef08a"
-                      initial={{ x: 0, y: 0, rotate: 0, opacity: 1 }}
-                      animate={{ x: -16, y: -18, rotate: -140, opacity: 0 }}
-                      transition={{ duration: 0.68, delay: 0.16, ease: 'easeOut' }}
-                      style={{ transformOrigin: '207.5px 136.9px' }}
-                    />
-                    <motion.rect
-                      x="210" y="136" width="5" height="1.8" rx="0.8" fill="#fef08a"
-                      initial={{ x: 0, y: 0, rotate: 0, opacity: 1 }}
-                      animate={{ x: 18, y: -20, rotate: 145, opacity: 0 }}
-                      transition={{ duration: 0.72, delay: 0.16, ease: 'easeOut' }}
-                      style={{ transformOrigin: '212.5px 136.9px' }}
-                    />
-                  </g>
-                )}
-
-                <motion.line
-                  x1="210" y1="214" x2="210" y2="147"
-                  stroke="rgba(255,255,255,0.45)" strokeWidth="1.4" strokeDasharray="3 3"
-                  initial={{ pathLength: 0 }}
-                  animate={{ pathLength: 1 }}
-                  transition={{ duration: 0.28 }}
-                />
-
-                {activeBall.eventType !== 'wicket' && (
-                  <>
-                    <motion.line
-                      x1={shot.x1} y1={shot.y1} x2={shot.x2} y2={shot.y2}
-                      stroke={shot.color} strokeWidth={shot.isBoundary ? 3.2 : 2.2} strokeLinecap="round"
-                      initial={{ pathLength: 0, opacity: 0.3 }}
-                      animate={{ pathLength: 1, opacity: 1 }}
-                      transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-                    />
-                    <motion.circle
-                      r="3.2" fill="#fef08a" stroke="#040812" strokeWidth="0.9"
-                      initial={{ cx: shot.x1, cy: shot.y1, opacity: 0.95 }}
-                      animate={{ cx: shot.x2, cy: shot.y2, opacity: 0 }}
-                      transition={{ duration: 0.46, ease: [0.16, 1, 0.3, 1] }}
-                    />
-                  </>
-                )}
-
-                <motion.circle
+          {/* GSAP-animated delivery trajectory (no competing Framer Motion on same SVG nodes) */}
+          {activeBall && shot && (
+            <g ref={shotGroupRef} key={activeBall.seq}>
+              {(shot.isBoundary || activeBall.eventType === 'wicket') && (
+                <circle
+                  data-gsap="ring"
                   cx={activeBall.eventType === 'wicket' ? 210 : shot.x2}
                   cy={activeBall.eventType === 'wicket' ? 142 : shot.y2}
-                  r={shot.isBoundary ? 7 : 5}
-                  fill={shot.color}
-                  stroke="#040812"
-                  strokeWidth="1.8"
-                  initial={{ scale: 0 }}
-                  animate={{ scale: 1 }}
-                  transition={{ delay: 0.18, type: 'spring', stiffness: 320, damping: 18 }}
+                  r="6"
+                  fill="none"
+                  stroke={shot.color}
+                  strokeWidth="2.5"
                 />
-              </motion.g>
-            )}
-          </AnimatePresence>
+              )}
+
+              {activeBall.eventType === 'wicket' && (
+                <g>
+                  <motion.rect
+                    x="205" y="136" width="5" height="1.8" rx="0.8" fill="#fef08a"
+                    initial={{ x: 0, y: 0, rotate: 0, opacity: 1 }}
+                    animate={{ x: -16, y: -18, rotate: -140, opacity: 0 }}
+                    transition={{ duration: 0.68, delay: 0.16, ease: 'easeOut' }}
+                    style={{ transformOrigin: '207.5px 136.9px' }}
+                  />
+                  <motion.rect
+                    x="210" y="136" width="5" height="1.8" rx="0.8" fill="#fef08a"
+                    initial={{ x: 0, y: 0, rotate: 0, opacity: 1 }}
+                    animate={{ x: 18, y: -20, rotate: 145, opacity: 0 }}
+                    transition={{ duration: 0.72, delay: 0.16, ease: 'easeOut' }}
+                    style={{ transformOrigin: '212.5px 136.9px' }}
+                  />
+                </g>
+              )}
+
+              <line
+                data-gsap="bowl-line"
+                x1="210" y1="214" x2="210" y2="147"
+                stroke="rgba(255,255,255,0.45)" strokeWidth="1.5"
+              />
+
+              {activeBall.eventType !== 'wicket' && (
+                <>
+                  <line
+                    data-gsap="shot-line"
+                    x1={shot.x1} y1={shot.y1} x2={shot.x2} y2={shot.y2}
+                    stroke={shot.color} strokeWidth={shot.isBoundary ? 3.2 : 2.2} strokeLinecap="round"
+                  />
+                  <circle
+                    data-gsap="ball-dot"
+                    cx={shot.x1} cy={shot.y1}
+                    r="3.5" fill="#fef08a" stroke="#040812" strokeWidth="1"
+                  />
+                </>
+              )}
+
+              <circle
+                cx={activeBall.eventType === 'wicket' ? 210 : shot.x2}
+                cy={activeBall.eventType === 'wicket' ? 142 : shot.y2}
+                r={shot.isBoundary ? 7 : 5}
+                fill={shot.color}
+                stroke="#040812"
+                strokeWidth="1.8"
+              />
+            </g>
+          )}
 
           {/* Interactive Clickable Player Markers */}
           <g>
