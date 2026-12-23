@@ -13,7 +13,7 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import { useMatch } from '../context/MatchContext';
-import { apiRequest } from '../lib/api';
+import { apiRequest, getWsBase } from '../lib/api';
 import { LiveBeacon } from '../components/BroadcastMotion';
 import { ErrorBanner, LoadingState } from '../components/StatusStates';
 import type { ObservabilityData } from '../types';
@@ -25,7 +25,71 @@ export function StreamObservabilityPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [autoRefresh, setAutoRefresh] = useState(true);
+  const [replayTesting, setReplayTesting] = useState(false);
+  const [replayProof, setReplayProof] = useState<{
+    since: number;
+    receivedSeqs: number[];
+    orderOk: boolean;
+    duplicates: number;
+    elapsedMs: number;
+    error?: string;
+  } | null>(null);
   useStadiumPageMotion(pageRef, [Boolean(data)]);
+
+  const runLiveReplayTest = useCallback(() => {
+    const startSeq = Math.max(0, lastSeq - 8);
+    setReplayTesting(true);
+    setReplayProof(null);
+    const t0 = performance.now();
+    const receivedSeqs: number[] = [];
+    const seen = new Set<number>();
+    let duplicates = 0;
+    let orderOk = true;
+    let prev = startSeq;
+    let settled = false;
+
+    const ws = new WebSocket(`${getWsBase()}?matchId=${encodeURIComponent(matchId)}&since=${startSeq}`);
+    const finish = (errMsg?: string) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      try {
+        ws.close();
+      } catch {
+        // ignore close errors
+      }
+      setReplayProof({
+        since: startSeq,
+        receivedSeqs,
+        orderOk,
+        duplicates,
+        elapsedMs: Math.round(performance.now() - t0),
+        error: errMsg,
+      });
+      setReplayTesting(false);
+    };
+
+    const timer = window.setTimeout(() => finish('Replay probe timed out after 5s'), 5000);
+
+    ws.onmessage = (evt) => {
+      try {
+        const msg = JSON.parse(String(evt.data));
+        if (msg.type === 'ball' && Number.isInteger(msg.seq)) {
+          if (seen.has(msg.seq)) duplicates += 1;
+          seen.add(msg.seq);
+          if (msg.seq <= prev) orderOk = false;
+          prev = msg.seq;
+          receivedSeqs.push(msg.seq);
+        } else if (msg.type === 'sync_complete') {
+          finish();
+        }
+      } catch {
+        // ignore malformed frames
+      }
+    };
+
+    ws.onerror = () => finish('WebSocket connection error during replay test');
+  }, [lastSeq, matchId]);
 
   const load = useCallback(async () => {
     try {
@@ -85,12 +149,52 @@ export function StreamObservabilityPage() {
             <RefreshCw className="h-3.5 w-3.5" />
             Refresh
           </button>
-          <button type="button" onClick={reconnectWs} className="btn-primary !py-2 !px-3 !text-xs">
+          <button type="button" onClick={reconnectWs} className="btn-secondary !py-2 !px-3 !text-xs">
             <Wifi className="h-3.5 w-3.5" />
-            Test Reconnect
+            Reconnect Stream
+          </button>
+          <button
+            type="button"
+            disabled={replayTesting || lastSeq === 0}
+            onClick={runLiveReplayTest}
+            className="btn-primary !py-2 !px-3 !text-xs"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${replayTesting ? 'animate-spin' : ''}`} />
+            {replayTesting ? 'Replaying…' : 'Test Reconnect Replay'}
           </button>
         </div>
       </div>
+
+      {replayProof && (
+        <div
+          role="status"
+          className={`broadcast-panel flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs border ${
+            !replayProof.error && replayProof.orderOk && replayProof.duplicates === 0
+              ? 'border-cyan-400/45 bg-cyan-950/20 text-cyan-100'
+              : 'border-amber-400/45 bg-amber-950/20 text-amber-100'
+          }`}
+        >
+          <div className="space-y-0.5">
+            <div className="font-semibold">
+              {replayProof.error
+                ? `Replay test failed: ${replayProof.error}`
+                : `Live /ws Replay Verified — Replayed ${replayProof.receivedSeqs.length} ball(s) from since=${replayProof.since} in ${replayProof.elapsedMs}ms`}
+            </div>
+            {!replayProof.error && (
+              <div className="stat-mono text-[11px] text-slate-300">
+                Sequence order: {replayProof.orderOk ? 'STRICTLY ASCENDING' : 'VIOLATION'} • Duplicates: {replayProof.duplicates} • Balls: [{replayProof.receivedSeqs.join(', ')}]
+              </div>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setReplayProof(null)}
+            className="rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-[10px] font-semibold text-slate-200 hover:bg-white/10"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {error && <ErrorBanner message={error} onRetry={load} />}
 

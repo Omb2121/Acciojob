@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Loader2, Lock, Mail, ShieldCheck, User as UserIcon } from 'lucide-react';
+import { Database, Eye, EyeOff, Loader2, Lock, Mail, ShieldCheck, User as UserIcon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { apiRequest } from '../lib/api';
 import { ErrorBanner } from '../components/StatusStates';
 
 export function AuthPage() {
@@ -13,9 +14,24 @@ export function AuthPage() {
   const [favoriteTeam, setFavoriteTeam] = useState('IND');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [dbMode, setDbMode] = useState<string | null>(null);
 
   const { login, signup } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    let active = true;
+    apiRequest<{ dbMode?: string }>('/api/health')
+      .then((h) => {
+        if (active && h?.dbMode) setDbMode(h.dbMode);
+      })
+      .catch(() => {
+        // ignore health probe error on auth screen
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -74,7 +90,29 @@ export function AuthPage() {
           </button>
         </div>
 
-        {error && <ErrorBanner message={error} />}
+        {dbMode === 'in-memory' && (
+          <div className="flex items-start gap-2 rounded-xl border border-amber-400/35 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200">
+            <Database className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-300" />
+            <span>
+              Running in <strong>in-memory demo DB</strong> mode. Fan accounts reset whenever the backend restarts—use <strong>Sign Up</strong> to create a fresh account anytime.
+            </span>
+          </div>
+        )}
+
+        {error && (
+          <div className="space-y-2">
+            <ErrorBanner message={error} />
+            {mode === 'login' && /invalid email or password/i.test(error) && (
+              <button
+                type="button"
+                onClick={() => { setMode('signup'); setError(null); }}
+                className="w-full rounded-xl border border-emerald-400/35 bg-emerald-500/10 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/20"
+              >
+                New here or server restarted? Create this account →
+              </button>
+            )}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {mode === 'signup' && (

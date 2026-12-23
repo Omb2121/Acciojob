@@ -36,18 +36,35 @@ export function isAiConfigured() {
 }
 
 /**
- * Executes an async AI provider call with bounded exponential backoff retries.
+ * Wraps a promise with a strict timeout so slow/hung AI calls fail fast to fallbacks.
  */
-async function callWithRetry(fn, { retries = 2, baseDelayMs = 150 } = {}) {
+function withTimeout(promise, timeoutMs = 8000) {
+  let timer;
+  const timeoutPromise = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      const err = new Error(`AI provider request timed out after ${timeoutMs}ms`);
+      err.code = 'AI_TIMEOUT';
+      reject(err);
+    }, timeoutMs);
+  });
+  return Promise.race([promise, timeoutPromise]).finally(() => clearTimeout(timer));
+}
+
+/**
+ * Executes an async AI provider call with bounded timeout & exponential backoff retries.
+ */
+async function callWithRetry(fn, { retries = 2, baseDelayMs = 150, timeoutMs = 8000 } = {}) {
   let lastError;
   for (let attempt = 0; attempt <= retries; attempt += 1) {
     try {
-      return await fn(attempt);
+      return await withTimeout(fn(attempt), timeoutMs);
     } catch (err) {
       lastError = err;
-      if (attempt < retries) {
+      if (attempt < retries && err?.code !== 'AI_TIMEOUT') {
         const delay = baseDelayMs * Math.pow(2, attempt);
         await new Promise((resolve) => setTimeout(resolve, delay));
+      } else if (err?.code === 'AI_TIMEOUT') {
+        break;
       }
     }
   }
