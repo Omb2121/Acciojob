@@ -13,6 +13,8 @@ export function DistributionChart({
   actualHistogram,
   baselineMedian,
   hypotheticalMedian,
+  hypotheticalP10,
+  hypotheticalP90,
   target,
   animKey,
 }: {
@@ -20,6 +22,8 @@ export function DistributionChart({
   actualHistogram?: Bin[];
   baselineMedian: number;
   hypotheticalMedian: number;
+  hypotheticalP10?: number;
+  hypotheticalP90?: number;
   target: number | null;
   animKey?: string | number;
 }) {
@@ -69,6 +73,12 @@ export function DistributionChart({
             <span className="h-2.5 w-2.5 rounded-sm bg-emerald-400" />
             Hypothetical Median: <strong className="stat-mono text-emerald-300">{hypotheticalMedian}</strong>
           </span>
+          {typeof hypotheticalP10 === 'number' && typeof hypotheticalP90 === 'number' && (
+            <span className="inline-flex items-center gap-1.5 text-slate-300">
+              <span className="h-2.5 w-2.5 rounded-sm border border-emerald-400/70 bg-emerald-400/15" />
+              P10–P90: <strong className="stat-mono text-emerald-200">{hypotheticalP10}–{hypotheticalP90}</strong>
+            </span>
+          )}
           {target !== null && (
             <span className="text-amber-300">Target: <strong className="stat-mono">{target}</strong></span>
           )}
@@ -206,6 +216,43 @@ export function DistributionChart({
             </g>
           );
         })}
+
+        {/* Shaded P10-P90 confidence range band for hypothetical branch */}
+        {typeof hypotheticalP10 === 'number' && typeof hypotheticalP90 === 'number' && (
+          <g aria-hidden="true">
+            <rect
+              x={xForScore(hypotheticalP10)}
+              y={pad.top}
+              width={Math.max(2, xForScore(hypotheticalP90) - xForScore(hypotheticalP10))}
+              height={innerH}
+              fill="rgba(16, 185, 129, 0.08)"
+            />
+            <line
+              x1={xForScore(hypotheticalP10)}
+              y1={pad.top}
+              x2={xForScore(hypotheticalP10)}
+              y2={pad.top + innerH}
+              stroke="rgba(52, 211, 153, 0.55)"
+              strokeWidth="1"
+              strokeDasharray="2 3"
+            />
+            <text x={xForScore(hypotheticalP10)} y={pad.top - 8} textAnchor="middle" fontSize="9" fill="#6ee7b7">
+              P10
+            </text>
+            <line
+              x1={xForScore(hypotheticalP90)}
+              y1={pad.top}
+              x2={xForScore(hypotheticalP90)}
+              y2={pad.top + innerH}
+              stroke="rgba(52, 211, 153, 0.55)"
+              strokeWidth="1"
+              strokeDasharray="2 3"
+            />
+            <text x={xForScore(hypotheticalP90)} y={pad.top - 8} textAnchor="middle" fontSize="9" fill="#6ee7b7">
+              P90
+            </text>
+          </g>
+        )}
 
         {/* Median marker lines */}
         <line

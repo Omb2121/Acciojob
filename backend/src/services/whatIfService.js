@@ -98,13 +98,21 @@ function simulateSingleInnings({
   return { finalRuns: runs, finalWickets: wickets, overCheckpoints };
 }
 
-function summarizeBatch(scores, allOutCount, target, baselineMedian = null) {
+function summarizeBatch(scores, allOutCount, target, baselineMedian = null, wicketsList = null) {
   const sorted = scores.slice().sort((a, b) => a - b);
   const n = sorted.length;
   const mean = sorted.reduce((acc, v) => acc + v, 0) / n;
   const variance = sorted.reduce((acc, v) => acc + (v - mean) ** 2, 0) / n;
   const stdDev = Math.sqrt(variance);
   const median = percentile(sorted, 50);
+
+  let meanWickets = null;
+  let medianWickets = null;
+  if (Array.isArray(wicketsList) && wicketsList.length === n) {
+    const sortedW = wicketsList.slice().sort((a, b) => a - b);
+    meanWickets = Number((wicketsList.reduce((acc, v) => acc + v, 0) / n).toFixed(1));
+    medianWickets = percentile(sortedW, 50);
+  }
 
   let targetReachProbability = null;
   if (target !== null) {
@@ -130,6 +138,8 @@ function summarizeBatch(scores, allOutCount, target, baselineMedian = null) {
     lower: percentile(sorted, 10),
     upper: percentile(sorted, 90),
     stdDev: Number(stdDev.toFixed(1)),
+    meanWickets,
+    medianWickets,
     allOutProbability: Number(((allOutCount / n) * 100).toFixed(1)),
     score150PlusProbability: Number(((sorted.filter((s) => s >= 150).length / n) * 100).toFixed(1)),
     score180PlusProbability: Number(((sorted.filter((s) => s >= 180).length / n) * 100).toFixed(1)),
@@ -281,6 +291,8 @@ export function runBallForkWhatIf(matchSnapshot, storedBalls, params = {}) {
   // Paired Common Random Numbers: trial i uses identical RNG sequence for actual vs hypothetical
   const actualScores = [];
   const hypoScores = [];
+  const actualWickets = [];
+  const hypoWickets = [];
   const actualOverMap = new Map();
   const hypoOverMap = new Map();
   let actualAllOuts = 0;
@@ -321,6 +333,8 @@ export function runBallForkWhatIf(matchSnapshot, storedBalls, params = {}) {
 
     actualScores.push(aRes.finalRuns);
     hypoScores.push(hRes.finalRuns);
+    actualWickets.push(aRes.finalWickets);
+    hypoWickets.push(hRes.finalWickets);
     if (aRes.finalWickets >= 10) actualAllOuts += 1;
     if (hRes.finalWickets >= 10) hypoAllOuts += 1;
 
@@ -336,8 +350,8 @@ export function runBallForkWhatIf(matchSnapshot, storedBalls, params = {}) {
     }
   }
 
-  const actualBranch = summarizeBatch(actualScores, actualAllOuts, target);
-  const hypotheticalBranch = summarizeBatch(hypoScores, hypoAllOuts, target, actualBranch.median);
+  const actualBranch = summarizeBatch(actualScores, actualAllOuts, target, null, actualWickets);
+  const hypotheticalBranch = summarizeBatch(hypoScores, hypoAllOuts, target, actualBranch.median, hypoWickets);
 
   // Align histograms on identical min/max bins for clean dual-series charting
   const globalMin = Math.min(actualBranch.min, hypotheticalBranch.min);
@@ -445,6 +459,10 @@ export function runBallForkWhatIf(matchSnapshot, storedBalls, params = {}) {
       medianRuns: Number((hypotheticalBranch.median - actualBranch.median).toFixed(1)),
       lowerRuns: Number((hypotheticalBranch.p10 - actualBranch.p10).toFixed(1)),
       upperRuns: Number((hypotheticalBranch.p90 - actualBranch.p90).toFixed(1)),
+      meanWickets:
+        actualBranch.meanWickets !== null && hypotheticalBranch.meanWickets !== null
+          ? Number((hypotheticalBranch.meanWickets - actualBranch.meanWickets).toFixed(1))
+          : null,
       allOutProbDelta: Number((hypotheticalBranch.allOutProbability - actualBranch.allOutProbability).toFixed(1)),
       targetProbDelta:
         target !== null
@@ -529,6 +547,7 @@ export function runWhatIfSimulation(matchSnapshot, params = {}) {
   const baseSeed = Number.parseInt(params.seed, 10) || (frozen.lastSeq + 1) * 7919 + iterations;
 
   const baselineScores = [];
+  const baselineWickets = [];
   let baselineAllOuts = 0;
   for (let i = 0; i < iterations; i += 1) {
     const res = simulateSingleInnings({
@@ -543,11 +562,13 @@ export function runWhatIfSimulation(matchSnapshot, params = {}) {
       rng: mulberry32((baseSeed + i * 7919) >>> 0),
     });
     baselineScores.push(res.finalRuns);
+    baselineWickets.push(res.finalWickets);
     if (res.finalWickets >= 10) baselineAllOuts += 1;
   }
-  const baselineSummary = summarizeBatch(baselineScores, baselineAllOuts, target);
+  const baselineSummary = summarizeBatch(baselineScores, baselineAllOuts, target, null, baselineWickets);
 
   const scenarioScores = [];
+  const scenarioWickets = [];
   const overBuckets = new Map();
   let allOutCount = 0;
 
@@ -564,6 +585,7 @@ export function runWhatIfSimulation(matchSnapshot, params = {}) {
       rng: mulberry32((baseSeed + i * 7919) >>> 0),
     });
     scenarioScores.push(res.finalRuns);
+    scenarioWickets.push(res.finalWickets);
     if (res.finalWickets >= 10) allOutCount += 1;
 
     for (const [ovStr, ovRuns] of Object.entries(res.overCheckpoints)) {
@@ -573,7 +595,7 @@ export function runWhatIfSimulation(matchSnapshot, params = {}) {
     }
   }
 
-  const hypotheticalSummary = summarizeBatch(scenarioScores, allOutCount, target, baselineSummary.median);
+  const hypotheticalSummary = summarizeBatch(scenarioScores, allOutCount, target, baselineSummary.median, scenarioWickets);
   const globalMin = Math.min(baselineSummary.min, hypotheticalSummary.min);
   const globalMax = Math.max(baselineSummary.max, hypotheticalSummary.max);
   const actualHistogram = buildHistogram(baselineScores, 12, globalMin, globalMax);
@@ -647,6 +669,10 @@ export function runWhatIfSimulation(matchSnapshot, params = {}) {
       medianRuns: Number((hypotheticalSummary.median - baselineSummary.median).toFixed(1)),
       lowerRuns: Number((hypotheticalSummary.p10 - baselineSummary.p10).toFixed(1)),
       upperRuns: Number((hypotheticalSummary.p90 - baselineSummary.p90).toFixed(1)),
+      meanWickets:
+        baselineSummary.meanWickets !== null && hypotheticalSummary.meanWickets !== null
+          ? Number((hypotheticalSummary.meanWickets - baselineSummary.meanWickets).toFixed(1))
+          : null,
       allOutProbDelta: Number((hypotheticalSummary.allOutProbability - baselineSummary.allOutProbability).toFixed(1)),
       targetProbDelta:
         target !== null

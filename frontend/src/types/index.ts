@@ -472,6 +472,8 @@ export interface WhatIfResponse {
     p75: number;
     p90: number;
     stdDev: number;
+    meanWickets?: number | null;
+    medianWickets?: number | null;
     allOutProbability: number;
     score150PlusProbability?: number;
     score180PlusProbability?: number;
@@ -487,6 +489,8 @@ export interface WhatIfResponse {
     p75: number;
     p90: number;
     stdDev: number;
+    meanWickets?: number | null;
+    medianWickets?: number | null;
     targetReachProbability: number | null;
     beatBaselineProbability: number | null;
     allOutProbability: number;
@@ -498,6 +502,7 @@ export interface WhatIfResponse {
     medianRuns: number;
     lowerRuns?: number;
     upperRuns?: number;
+    meanWickets?: number | null;
     allOutProbDelta?: number;
     targetProbDelta: number | null;
   };
