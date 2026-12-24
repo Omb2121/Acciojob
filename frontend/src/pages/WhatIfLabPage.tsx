@@ -98,11 +98,11 @@ const SCENARIO_PRESETS = [
 ];
 
 const STEPS = [
-  { num: 1, label: 'Select Moment', targetId: 'whatif-step-1' },
-  { num: 2, label: 'Change Outcome', targetId: 'whatif-step-2' },
-  { num: 3, label: 'Simulate 1,000×', targetId: 'whatif-step-3' },
-  { num: 4, label: 'Compare Futures', targetId: 'whatif-step-4' },
-  { num: 5, label: 'AI Explanation', targetId: 'whatif-step-5' },
+  { num: 1, label: 'Select Moment', shortLabel: 'Moment', targetId: 'whatif-step-1' },
+  { num: 2, label: 'Change Outcome', shortLabel: 'Outcome', targetId: 'whatif-step-2' },
+  { num: 3, label: 'Simulate 1,000×', shortLabel: 'Simulate', targetId: 'whatif-step-3' },
+  { num: 4, label: 'Compare Futures', shortLabel: 'Compare', targetId: 'whatif-step-4' },
+  { num: 5, label: 'AI Explanation', shortLabel: 'AI Insight', targetId: 'whatif-step-5' },
 ];
 
 function ballShort(b: BallRecord) {
@@ -368,7 +368,8 @@ export function WhatIfLabPage() {
                 >
                   {done && !current ? <Check className="h-3 w-3" /> : s.num}
                 </span>
-                <span className="truncate">{s.label}</span>
+                <span className="truncate sm:hidden">{s.shortLabel}</span>
+                <span className="hidden truncate sm:inline">{s.label}</span>
               </button>
             );
           })}

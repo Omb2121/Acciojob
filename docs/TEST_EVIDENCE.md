@@ -57,6 +57,32 @@
   ```
 - **Observation:** Every client received all **978** historical deliveries (`50 × 978 = 48,900` frames) strictly in ascending `seq` order with **0** gaps, **0** duplicates, and **0** errors. Earlier in the session at `maxLastSeq: 118` (`5,900` frames), `p95SyncMs` measured `470ms`; full `since=0` cold replay scales linearly with total stored history when 50 clients connect simultaneously.
 
+### Live-Ball Broadcast Fanout Latency (50 Simultaneous Clients, Local Loopback)
+- **Command:** `SINCE_MODE=250 DURATION_MS=12000 node load-test/ws-50-node.mjs`
+- **Measured Summary (2026-12-23):**
+  ```json
+  {
+    "target": "ws://127.0.0.1:4000/ws",
+    "clients": 50,
+    "syncedClients": 50,
+    "totalBallFrames": 5000,
+    "liveBallFrames": 200,
+    "orderViolations": 0,
+    "errors": 0,
+    "p50SyncMs": 559,
+    "p95SyncMs": 853,
+    "liveLatencyMs": {
+      "samples": 200,
+      "p50": 3,
+      "p95": 7,
+      "max": 8,
+      "under1000ms": true
+    },
+    "maxLastSeq": 350
+  }
+  ```
+- **Live `/ws` Replay Verification (UI button in `/stream`):** `Replayed 8 ball(s) from since=1759 in 271ms`, `STRICTLY ASCENDING`, `Duplicates: 0`.
+
 ## 5. Pending External Checks (Requires User Accounts / Local Browser)
 - [ ] Switch `backend/.env` to persistent **MongoDB Atlas** (`USE_IN_MEMORY_DB=false`) and rotate the previously shared Gemini API key.
 - [ ] Deploy backend to **Render** (`render.yaml`, now pinned to `gemini-3.5-flash-lite`) and frontend to **Vercel** (`frontend/vercel.json`).

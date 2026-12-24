@@ -1,6 +1,7 @@
 import { LIGHTING_THEMES, STADIUM, type LightingTheme } from './constants';
 
-const TOWER_ANGLES = [0.48, 1.57, 2.66, 3.62, 4.71, 5.8];
+// 6 floodlight towers placed diagonally so ZERO pylons block the Overview/Broadcast/Pavilion/Jumbotron sightlines
+const TOWER_ANGLES = [0.42, 1.08, 2.06, 2.72, 3.66, 5.76];
 
 export function FloodlightTowers({
   lowQuality = false,

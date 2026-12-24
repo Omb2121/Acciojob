@@ -14,6 +14,20 @@ A full-stack, real-time cricket platform built with **React + Vite + TypeScript 
 - **Admin Dashboard**: protected `POST /api/matches/:id/simulate`, auto-sim toggle, round rollover without resetting `seq`, and system telemetry.
 - **What-If Lab (Bonus)**: 1,000 immutable Monte Carlo innings simulations, actual vs hypothetical distribution chart, and AI analyst explanation.
 
+## Screenshots (Captured from Live Running App)
+
+| Centre Command Center (Desktop) | Interactive 3D Stadium (WebGL) |
+|---|---|
+| ![Centre Command Center](docs/screenshots/centre-desktop.png) | ![Interactive 3D Stadium](docs/screenshots/stadium-3d-desktop.png) |
+
+| What-If Lab v2.0 — 1,000×2 Paired Simulations | Stream Observability & Live WS Replay Proof |
+|---|---|
+| ![What-If Lab v2.0 Results](docs/screenshots/whatif-results-desktop.png) | ![Stream Observability](docs/screenshots/observability-desktop.png) |
+
+| Mobile Centre (360×800) | Mobile What-If Lab v2.0 (360×800) |
+|---|---|
+| ![Mobile Centre](docs/screenshots/centre-mobile.png) | ![Mobile What-If Lab](docs/screenshots/whatif-mobile.png) |
+
 ## Quick Start (Local)
 
 ### 1. Environment Variables
