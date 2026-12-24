@@ -420,7 +420,12 @@ export function ChatPage() {
             )}
             {user && (
               <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400">
-                <span>Moderated before save &amp; broadcast.</span>
+                <span>
+                  Fan chat (moderated before broadcast). Need live match answers?{' '}
+                  <Link to="/ask" className="font-semibold text-cyan-300 hover:underline">
+                    Ask AI →
+                  </Link>
+                </span>
                 <span className="stat-mono font-semibold text-slate-300">Quota: {remaining}/5</span>
               </div>
             )}
