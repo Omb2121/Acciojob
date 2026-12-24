@@ -1,9 +1,11 @@
-import { lazy, Suspense, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useStadiumPageMotion } from '../hooks/useStadiumMotion';
 import { useJellyScroll } from '../hooks/useJellyScroll';
 import {
   BarChart3,
+  Bell,
+  BellOff,
   Box,
   ChevronLeft,
   ChevronRight,
@@ -14,7 +16,15 @@ import {
   RefreshCw,
   SkipForward,
   Sparkles,
+  WifiOff,
 } from 'lucide-react';
+import {
+  getWicketAlertsPref,
+  isNotificationsSupported,
+  requestWicketAlertPermission,
+  setWicketAlertsPref,
+  showWicketNotification,
+} from '../lib/wicketAlerts';
 import { StadiumLoading } from '../components/Stadium3D/StadiumLoading';
 
 const LazyStadiumScene = lazy(() => import('../components/Stadium3D/StadiumScene'));
@@ -112,10 +122,77 @@ function buildReplayMatchSnapshot(liveMatch: MatchSummary, replayBall: BallRecor
 
 export function LiveMatchPage() {
   const pageRef = useRef<HTMLDivElement | null>(null);
-  const { match, scorecard, intelligence, balls, wsStatus, wsMeta, lastSeq, loading, error, refreshMatch, reconnectWs } = useMatch();
+  const {
+    match,
+    scorecard,
+    intelligence,
+    balls,
+    wsStatus,
+    wsMeta,
+    lastSeq,
+    loading,
+    error,
+    isOnline,
+    isCachedOffline,
+    offlineSavedAt,
+    refreshMatch,
+    reconnectWs,
+  } = useMatch();
   const [tab, setTab] = useState<'commentary' | 'stadium3d' | 'blueprint' | 'highlights' | 'scorecard' | 'worm'>('commentary');
   const [feedMode, setFeedMode] = useState<'live' | 'replay'>('live');
   const [replaySeq, setReplaySeq] = useState<number | null>(null);
+  const [wicketAlertsEnabled, setWicketAlertsEnabled] = useState<boolean>(() => getWicketAlertsPref());
+  const [alertStatusMsg, setAlertStatusMsg] = useState<string | null>(null);
+  const alertsMountedRef = useRef(false);
+  const lastWicketAlertSeqRef = useRef<number>(0);
+
+  // Trigger real browser/SW push notifications strictly for NEW live wickets (never on initial mount or replay)
+  useEffect(() => {
+    const latest = balls[0];
+    if (!latest) return;
+    if (!alertsMountedRef.current) {
+      alertsMountedRef.current = true;
+      lastWicketAlertSeqRef.current = latest.seq;
+      return;
+    }
+    if (
+      wicketAlertsEnabled &&
+      feedMode === 'live' &&
+      latest.eventType === 'wicket' &&
+      latest.seq > lastWicketAlertSeqRef.current
+    ) {
+      lastWicketAlertSeqRef.current = latest.seq;
+      void showWicketNotification(latest);
+    } else if (latest.seq > lastWicketAlertSeqRef.current) {
+      lastWicketAlertSeqRef.current = latest.seq;
+    }
+  }, [balls, wicketAlertsEnabled, feedMode]);
+
+  const toggleWicketAlerts = async () => {
+    setAlertStatusMsg(null);
+    if (!isNotificationsSupported()) {
+      setAlertStatusMsg('Notifications are not supported in this browser.');
+      return;
+    }
+    if (wicketAlertsEnabled) {
+      setWicketAlertsPref(false);
+      setWicketAlertsEnabled(false);
+      setAlertStatusMsg('Wicket alerts paused.');
+      return;
+    }
+    const perm = await requestWicketAlertPermission();
+    if (perm === 'granted') {
+      setWicketAlertsPref(true);
+      setWicketAlertsEnabled(true);
+      setAlertStatusMsg('Wicket push alerts enabled for live deliveries.');
+    } else if (perm === 'denied') {
+      setWicketAlertsPref(false);
+      setWicketAlertsEnabled(false);
+      setAlertStatusMsg('Notification permission denied in browser settings.');
+    } else {
+      setAlertStatusMsg('Notifications are not supported in this browser.');
+    }
+  };
 
   useStadiumPageMotion(pageRef, [Boolean(match)]);
   useJellyScroll(pageRef, [tab, Boolean(match)]);
@@ -212,12 +289,64 @@ export function LiveMatchPage() {
             </button>
           </div>
           <ConnectionBadge status={wsStatus} lastSeq={lastSeq} onReconnect={reconnectWs} />
+          <button
+            type="button"
+            onClick={toggleWicketAlerts}
+            aria-pressed={wicketAlertsEnabled}
+            title={wicketAlertsEnabled ? 'Disable live wicket push notifications' : 'Enable live wicket push notifications'}
+            className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition ${
+              wicketAlertsEnabled
+                ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-200 shadow-glow-sm'
+                : 'border-white/10 bg-stadium-900/80 text-slate-300 hover:border-emerald-400/40 hover:text-white'
+            }`}
+          >
+            {wicketAlertsEnabled ? <Bell className="h-3.5 w-3.5" /> : <BellOff className="h-3.5 w-3.5" />}
+            <span className="hidden sm:inline">{wicketAlertsEnabled ? 'Wicket Alerts ON' : 'Wicket Alerts'}</span>
+          </button>
           <button type="button" onClick={refreshMatch} className="btn-secondary !py-1.5 !px-3 !text-xs">
             <RefreshCw className="h-3.5 w-3.5" />
             Refresh
           </button>
         </div>
       </div>
+
+      {(!isOnline || isCachedOffline) && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-400/40 bg-amber-950/25 px-4 py-2.5 text-xs text-amber-100"
+        >
+          <span className="inline-flex items-center gap-2">
+            <WifiOff className="h-4 w-4 text-amber-300 shrink-0" />
+            <span>
+              Offline mode — showing cached PWA scorecard
+              {offlineSavedAt ? ` (saved ${new Date(offlineSavedAt).toLocaleTimeString()})` : ''}.
+            </span>
+          </span>
+          <button
+            type="button"
+            onClick={refreshMatch}
+            className="rounded-lg border border-amber-300/35 bg-amber-400/15 px-2.5 py-1 text-[11px] font-semibold text-amber-200 hover:bg-amber-400/25"
+          >
+            Retry live sync
+          </button>
+        </div>
+      )}
+
+      {alertStatusMsg && (
+        <div
+          role="status"
+          className="flex items-center justify-between gap-2 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-3.5 py-2 text-xs text-emerald-100"
+        >
+          <span>{alertStatusMsg}</span>
+          <button
+            type="button"
+            onClick={() => setAlertStatusMsg(null)}
+            className="text-[11px] font-semibold text-emerald-300 hover:text-white"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {error && <ErrorBanner message={error} onRetry={refreshMatch} />}
 

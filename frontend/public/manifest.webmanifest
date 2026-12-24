@@ -1,0 +1,17 @@
+{
+  "name": "Krikbuzz Live — Digital Cricket Stadium",
+  "short_name": "Krikbuzz",
+  "description": "Live WebSocket cricket stadium with offline scorecard, wicket alerts, voice Ask AI, and What-If simulations.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#040812",
+  "theme_color": "#10b981",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

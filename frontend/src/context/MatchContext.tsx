@@ -39,6 +39,9 @@ interface MatchContextValue {
   error: string | null;
   aiConfigured: boolean;
   dbMode: string;
+  isOnline: boolean;
+  isCachedOffline: boolean;
+  offlineSavedAt: string | null;
   refreshMatch: () => Promise<void>;
   refreshScorecard: () => Promise<void>;
   refreshIntelligence: () => Promise<void>;
@@ -52,6 +55,39 @@ interface MatchContextValue {
 }
 
 const MatchContext = createContext<MatchContextValue | undefined>(undefined);
+
+interface OfflineSnapshot {
+  savedAt: string;
+  match?: MatchSummary | null;
+  scorecard?: ScorecardData | null;
+}
+
+function readOfflineSnapshot(matchId: string): OfflineSnapshot | null {
+  try {
+    const raw = localStorage.getItem(`krikbuzz_offline_cache_${matchId}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as OfflineSnapshot;
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeOfflineSnapshot(matchId: string, patch: { match?: MatchSummary | null; scorecard?: ScorecardData | null }): string {
+  const savedAt = new Date().toISOString();
+  try {
+    const prev = readOfflineSnapshot(matchId) || { savedAt };
+    const next: OfflineSnapshot = {
+      savedAt,
+      match: patch.match !== undefined ? patch.match : prev.match,
+      scorecard: patch.scorecard !== undefined ? patch.scorecard : prev.scorecard,
+    };
+    localStorage.setItem(`krikbuzz_offline_cache_${matchId}`, JSON.stringify(next));
+  } catch {
+    // ignore storage quota errors
+  }
+  return savedAt;
+}
 
 export function MatchProvider({ children, matchId = 'demo' }: { children: React.ReactNode; matchId?: string }) {
   const [match, setMatch] = useState<MatchSummary | null>(null);
@@ -69,6 +105,9 @@ export function MatchProvider({ children, matchId = 'demo' }: { children: React.
   const [error, setError] = useState<string | null>(null);
   const [aiConfigured, setAiConfigured] = useState(false);
   const [dbMode, setDbMode] = useState('checking');
+  const [isOnline, setIsOnline] = useState(() => (typeof navigator !== 'undefined' ? navigator.onLine : true));
+  const [isCachedOffline, setIsCachedOffline] = useState(false);
+  const [offlineSavedAt, setOfflineSavedAt] = useState<string | null>(() => readOfflineSnapshot(matchId)?.savedAt ?? null);
 
   const clientRef = useRef<CricketWsClient | null>(null);
   const seenSeqRef = useRef<Set<number>>(new Set());
@@ -102,8 +141,18 @@ export function MatchProvider({ children, matchId = 'demo' }: { children: React.
       const data = await apiRequest<{ match: MatchSummary }>(`/api/matches/${matchId}`);
       setMatch(data.match);
       setError(null);
+      setIsCachedOffline(false);
+      setOfflineSavedAt(writeOfflineSnapshot(matchId, { match: data.match }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to reach match API');
+      const cached = readOfflineSnapshot(matchId);
+      if (cached?.match) {
+        setMatch((prev) => prev ?? cached.match ?? null);
+        setIsCachedOffline(true);
+        setOfflineSavedAt(cached.savedAt);
+        setError(null);
+      } else {
+        setError(err instanceof Error ? err.message : 'Unable to reach match API');
+      }
     }
   }, [matchId]);
 
@@ -111,8 +160,15 @@ export function MatchProvider({ children, matchId = 'demo' }: { children: React.
     try {
       const data = await apiRequest<ScorecardData>(`/api/matches/${matchId}/scorecard`);
       setScorecard(data);
+      setIsCachedOffline(false);
+      setOfflineSavedAt(writeOfflineSnapshot(matchId, { scorecard: data }));
     } catch {
-      // keep existing scorecard on transient error
+      const cached = readOfflineSnapshot(matchId);
+      if (cached?.scorecard) {
+        setScorecard((prev) => prev ?? cached.scorecard ?? null);
+        setIsCachedOffline(true);
+        setOfflineSavedAt(cached.savedAt);
+      }
     }
   }, [matchId]);
 
@@ -198,8 +254,19 @@ export function MatchProvider({ children, matchId = 'demo' }: { children: React.
         if (matchRes.status === 'fulfilled') {
           setMatch(matchRes.value.match);
           setError(null);
+          setIsCachedOffline(false);
+          setOfflineSavedAt(writeOfflineSnapshot(matchId, { match: matchRes.value.match }));
         } else {
-          setError('Backend API (localhost:4000) is unreachable — MongoDB not connected. Configure backend/.env with MONGODB_URI and start npm run dev:backend.');
+          const cached = readOfflineSnapshot(matchId);
+          if (cached?.match) {
+            setMatch(cached.match);
+            if (cached.scorecard) setScorecard(cached.scorecard);
+            setIsCachedOffline(true);
+            setOfflineSavedAt(cached.savedAt);
+            setError(null);
+          } else {
+            setError('Backend API (localhost:4000) is unreachable — MongoDB not connected. Configure backend/.env with MONGODB_URI and start npm run dev:backend.');
+          }
         }
         if (ballsRes.status === 'fulfilled' && Array.isArray(ballsRes.value.balls)) {
           const initialBalls = ballsRes.value.balls.slice().sort((a, b) => b.seq - a.seq);
@@ -327,6 +394,34 @@ export function MatchProvider({ children, matchId = 'demo' }: { children: React.
     };
   }, [matchId, appendChatMessage, updateMessageReactions, upsertPoll, refreshMatch, refreshScorecard, refreshIntelligence, refreshCommunity]);
 
+  // Track browser online/offline state for PWA offline scorecard banner
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleOnline = () => {
+      setIsOnline(true);
+      refreshMatch();
+      refreshScorecard();
+    };
+    const handleOffline = () => {
+      setIsOnline(false);
+      const cached = readOfflineSnapshot(matchId);
+      if (cached?.scorecard) {
+        setScorecard((prev) => prev ?? cached.scorecard ?? null);
+        setIsCachedOffline(true);
+        setOfflineSavedAt(cached.savedAt);
+      }
+      if (cached?.match) {
+        setMatch((prev) => prev ?? cached.match ?? null);
+      }
+    };
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, [matchId, refreshMatch, refreshScorecard]);
+
   // Refresh derived views after initial replay settles
   useEffect(() => {
     if (wsStatus === 'live') {
@@ -363,6 +458,9 @@ export function MatchProvider({ children, matchId = 'demo' }: { children: React.
       error,
       aiConfigured,
       dbMode,
+      isOnline,
+      isCachedOffline,
+      offlineSavedAt,
       refreshMatch,
       refreshScorecard,
       refreshIntelligence,
@@ -391,6 +489,9 @@ export function MatchProvider({ children, matchId = 'demo' }: { children: React.
       error,
       aiConfigured,
       dbMode,
+      isOnline,
+      isCachedOffline,
+      offlineSavedAt,
       refreshMatch,
       refreshScorecard,
       refreshIntelligence,

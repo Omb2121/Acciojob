@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+  <defs>
+    <linearGradient id="kb-grad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#34d399" />
+      <stop offset="100%" stop-color="#0891b2" />
+    </linearGradient>
+  </defs>
+  <rect width="192" height="192" rx="44" fill="#040812" />
+  <rect x="18" y="18" width="156" height="156" rx="34" fill="url(#kb-grad)" />
+  <path d="M108 42L60 104h34l-10 46 48-62H98l10-46z" fill="#040812" />
+</svg>

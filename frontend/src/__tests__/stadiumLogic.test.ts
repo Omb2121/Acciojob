@@ -7,6 +7,11 @@ import {
 } from '../components/Stadium3D/constants';
 import { playBroadcastEventCue } from '../lib/stadiumAudio';
 import { getHeroParticleCount } from '../lib/gpuTier';
+import {
+  getWicketAlertsPref,
+  isNotificationsSupported,
+  requestWicketAlertPermission,
+} from '../lib/wicketAlerts';
 
 describe('Stadium 3D constants & deterministic shot helpers', () => {
   it('defines 5 distinct camera presets above the ground plane', () => {
@@ -59,5 +64,11 @@ describe('Stadium 3D constants & deterministic shot helpers', () => {
     expect(getHeroParticleCount('medium')).toBe(36000);
     expect(getHeroParticleCount('low')).toBe(0);
     expect(getHeroParticleCount('off')).toBe(0);
+  });
+
+  it('guards wicket alert notification helpers safely outside browsers', async () => {
+    expect(isNotificationsSupported()).toBe(false);
+    expect(getWicketAlertsPref()).toBe(false);
+    await expect(requestWicketAlertPermission()).resolves.toBe('unsupported');
   });
 });

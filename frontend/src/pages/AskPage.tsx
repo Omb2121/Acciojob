@@ -10,10 +10,14 @@ import {
   Copy,
   Database,
   Loader2,
+  Mic,
+  MicOff,
   RotateCcw,
   Send,
   ShieldAlert,
   Sparkles,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { useMatch } from '../context/MatchContext';
 import { apiRequest } from '../lib/api';
@@ -29,6 +33,26 @@ const SUGGESTED_QUESTIONS = [
   'What is tomorrow’s weather forecast and Virat Kohli’s net worth?',
 ];
 
+interface SpeechRecognitionLike {
+  lang: string;
+  interimResults: boolean;
+  maxAlternatives: number;
+  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onerror: ((e: { error?: string }) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
+
+function getSpeechRecognitionCtor(): (new () => SpeechRecognitionLike) | null {
+  if (typeof window === 'undefined') return null;
+  const w = window as unknown as {
+    SpeechRecognition?: new () => SpeechRecognitionLike;
+    webkitSpeechRecognition?: new () => SpeechRecognitionLike;
+  };
+  return w.SpeechRecognition || w.webkitSpeechRecognition || null;
+}
+
 export function AskPage() {
   const prefersReduced = useReducedMotion();
   const pageRef = useRef<HTMLDivElement | null>(null);
@@ -41,8 +65,27 @@ export function AskPage() {
   const [history, setHistory] = useState<AskResponse[]>([]);
   const [expandedEvidence, setExpandedEvidence] = useState<Record<number, boolean>>({});
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
+  const [listening, setListening] = useState(false);
+  const [voiceNote, setVoiceNote] = useState<string | null>(null);
+  const [speakingIdx, setSpeakingIdx] = useState<number | null>(null);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const speechSupported = getSpeechRecognitionCtor() !== null;
+  const ttsSupported = typeof window !== 'undefined' && 'speechSynthesis' in window;
   const feedEndRef = useRef<HTMLDivElement | null>(null);
   const threadRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    return () => {
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        // ignore
+      }
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
 
   // GSAP entrance timeline on each newly appended assistant response
   useGSAP(
@@ -95,6 +138,76 @@ export function AskPage() {
       setCopiedIdx(idx);
     } catch {
       // ignore clipboard restrictions
+    }
+  }
+
+  function toggleSpeak(text: string, idx: number) {
+    if (!ttsSupported) return;
+    if (speakingIdx === idx) {
+      window.speechSynthesis.cancel();
+      setSpeakingIdx(null);
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.rate = 1.02;
+    utter.onend = () => setSpeakingIdx((curr) => (curr === idx ? null : curr));
+    utter.onerror = () => setSpeakingIdx(null);
+    setSpeakingIdx(idx);
+    window.speechSynthesis.speak(utter);
+  }
+
+  function toggleVoiceAsk() {
+    setVoiceNote(null);
+    const Ctor = getSpeechRecognitionCtor();
+    if (!Ctor) {
+      setVoiceNote('Voice input is not supported in this browser (try Chrome or Edge).');
+      return;
+    }
+    if (listening) {
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        // ignore
+      }
+      setListening(false);
+      return;
+    }
+    try {
+      const rec = new Ctor();
+      rec.lang = 'en-US';
+      rec.interimResults = true;
+      rec.maxAlternatives = 1;
+      let latestTranscript = '';
+
+      rec.onresult = (event) => {
+        const parts: string[] = [];
+        for (let i = 0; i < event.results.length; i += 1) {
+          parts.push(event.results[i][0]?.transcript || '');
+        }
+        latestTranscript = parts.join(' ').trim();
+        setQuestion(latestTranscript);
+      };
+      rec.onerror = (event) => {
+        setListening(false);
+        setVoiceNote(
+          event.error === 'not-allowed'
+            ? 'Microphone permission denied in browser settings.'
+            : `Voice recognition stopped (${event.error || 'error'}).`
+        );
+      };
+      rec.onend = () => {
+        setListening(false);
+        if (latestTranscript.trim()) {
+          void askQuestion(latestTranscript);
+        }
+      };
+      recognitionRef.current = rec;
+      setListening(true);
+      rec.start();
+    } catch {
+      setListening(false);
+      setVoiceNote('Could not start microphone recognition.');
     }
   }
 
@@ -207,24 +320,50 @@ export function AskPage() {
                         )}
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => copyAnswer(item.answer, idx)}
-                        aria-label="Copy response"
-                        className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-slate-300 transition hover:border-emerald-400/40 hover:text-white"
-                      >
-                        {copiedIdx === idx ? (
-                          <>
-                            <Check className="h-3 w-3 text-emerald-400" />
-                            Copied
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="h-3 w-3" />
-                            Copy
-                          </>
+                      <div className="flex items-center gap-1.5">
+                        {ttsSupported && (
+                          <button
+                            type="button"
+                            onClick={() => toggleSpeak(item.answer, idx)}
+                            aria-label={speakingIdx === idx ? 'Stop reading answer' : 'Read answer aloud'}
+                            className={`inline-flex min-h-[34px] items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+                              speakingIdx === idx
+                                ? 'border-cyan-400/50 bg-cyan-500/15 text-cyan-200'
+                                : 'border-white/10 bg-white/5 text-slate-300 hover:border-cyan-400/40 hover:text-white'
+                            }`}
+                          >
+                            {speakingIdx === idx ? (
+                              <>
+                                <VolumeX className="h-3 w-3" />
+                                Stop
+                              </>
+                            ) : (
+                              <>
+                                <Volume2 className="h-3 w-3" />
+                                Listen
+                              </>
+                            )}
+                          </button>
                         )}
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => copyAnswer(item.answer, idx)}
+                          aria-label="Copy response"
+                          className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-slate-300 transition hover:border-emerald-400/40 hover:text-white"
+                        >
+                          {copiedIdx === idx ? (
+                            <>
+                              <Check className="h-3 w-3 text-emerald-400" />
+                              Copied
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3 w-3" />
+                              Copy
+                            </>
+                          )}
+                        </button>
+                      </div>
                     </div>
 
                     <p className="text-sm leading-relaxed text-slate-100">{item.answer}</p>
@@ -361,6 +500,14 @@ export function AskPage() {
       </div>
 
       {/* Sticky Message Composer */}
+      {voiceNote && (
+        <div role="status" className="shrink-0 rounded-xl border border-amber-400/35 bg-amber-950/20 px-3 py-1.5 text-[11px] text-amber-200 flex items-center justify-between gap-2">
+          <span>{voiceNote}</span>
+          <button type="button" onClick={() => setVoiceNote(null)} className="font-semibold text-amber-300 hover:text-white">
+            Dismiss
+          </button>
+        </div>
+      )}
       <form
         data-gsap="stagger"
         onSubmit={(e) => {
@@ -373,10 +520,27 @@ export function AskPage() {
           type="text"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
-          placeholder="Ask about score, momentum, partnership, bowlers..."
+          placeholder={listening ? 'Listening... speak your cricket question' : 'Ask about score, momentum, partnership, bowlers...'}
           aria-label="Ask the match a question"
           className="input-field flex-1 !border-white/10"
         />
+        {speechSupported && (
+          <button
+            type="button"
+            disabled={loading}
+            onClick={toggleVoiceAsk}
+            aria-label={listening ? 'Stop voice input' : 'Ask with voice'}
+            aria-pressed={listening}
+            title={listening ? 'Stop listening' : 'Voice Ask the Match'}
+            className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition ${
+              listening
+                ? 'border-rose-400/70 bg-rose-500/25 text-rose-200 animate-pulse'
+                : 'border-white/15 bg-white/5 text-slate-200 hover:border-cyan-400/50 hover:text-cyan-200'
+            } disabled:opacity-40`}
+          >
+            {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+          </button>
+        )}
         <button type="submit" disabled={loading || !question.trim()} className="btn-primary shrink-0 !px-4">
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
           <span className="hidden sm:inline">Ask</span>
