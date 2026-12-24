@@ -1,6 +1,7 @@
 import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useStadiumPageMotion } from '../hooks/useStadiumMotion';
+import { useJellyScroll } from '../hooks/useJellyScroll';
 import {
   BarChart3,
   Box,
@@ -117,6 +118,7 @@ export function LiveMatchPage() {
   const [replaySeq, setReplaySeq] = useState<number | null>(null);
 
   useStadiumPageMotion(pageRef, [Boolean(match)]);
+  useJellyScroll(pageRef, [tab, Boolean(match)]);
 
   // Deduplicated ordered ascending list of stored deliveries for synchronized historical scrubbing
   const orderedBallsAsc = useMemo(() => {
@@ -364,7 +366,11 @@ export function LiveMatchPage() {
                   selectedBallOverride={replayBall}
                 />
               )}
-              {effectiveMatch && <MatchPulsePanel match={effectiveMatch} balls={displayBallsDesc} />}
+              {effectiveMatch && (
+                <div data-jelly>
+                  <MatchPulsePanel match={effectiveMatch} balls={displayBallsDesc} />
+                </div>
+              )}
             </div>
             <div className="lg:col-span-7 space-y-5">
               <BallFeed balls={displayBallsDesc} maxItems={50} highlightSeq={replayBall?.seq ?? null} />
@@ -395,7 +401,11 @@ export function LiveMatchPage() {
             )}
             <div className="grid gap-6 lg:grid-cols-12">
               <div className="lg:col-span-5">
-                {effectiveMatch && <MatchPulsePanel match={effectiveMatch} balls={displayBallsDesc} />}
+                {effectiveMatch && (
+                <div data-jelly>
+                  <MatchPulsePanel match={effectiveMatch} balls={displayBallsDesc} />
+                </div>
+              )}
               </div>
               <div className="lg:col-span-7">
                 <BallFeed balls={displayBallsDesc} maxItems={12} highlightSeq={replayBall?.seq ?? null} />
@@ -426,7 +436,11 @@ export function LiveMatchPage() {
             )}
             <div className="grid gap-6 lg:grid-cols-12">
               <div className="lg:col-span-5">
-                {effectiveMatch && <MatchPulsePanel match={effectiveMatch} balls={displayBallsDesc} />}
+                {effectiveMatch && (
+                <div data-jelly>
+                  <MatchPulsePanel match={effectiveMatch} balls={displayBallsDesc} />
+                </div>
+              )}
               </div>
               <div className="lg:col-span-7">
                 <BallFeed balls={displayBallsDesc} maxItems={12} highlightSeq={replayBall?.seq ?? null} />
@@ -556,24 +570,32 @@ export function LiveMatchPage() {
             className="space-y-6"
           >
             <div className="grid gap-6 lg:grid-cols-2">
-              <RechartsMomentumChart data={intelligence?.momentum || []} />
-              <RechartsProgressionChart
-                data={intelligence?.momentum || []}
-                target={match?.activeInnings?.target}
+              <div data-jelly>
+                <RechartsMomentumChart data={intelligence?.momentum || []} />
+              </div>
+              <div data-jelly>
+                <RechartsProgressionChart
+                  data={intelligence?.momentum || []}
+                  target={match?.activeInnings?.target}
+                />
+              </div>
+            </div>
+
+            <div data-jelly>
+              <RechartsPlayerImpactChart
+                batters={intelligence?.playerImpact?.batters || []}
+                bowlers={intelligence?.playerImpact?.bowlers || []}
               />
             </div>
 
-            <RechartsPlayerImpactChart
-              batters={intelligence?.playerImpact?.batters || []}
-              bowlers={intelligence?.playerImpact?.bowlers || []}
-            />
-
             {effectiveMatch && (
-              <MatchRecapCard
-                match={effectiveMatch}
-                scorecard={scorecard}
-                isReplay={feedMode === 'replay'}
-              />
+              <div data-jelly>
+                <MatchRecapCard
+                  match={effectiveMatch}
+                  scorecard={scorecard}
+                  isReplay={feedMode === 'replay'}
+                />
+              </div>
             )}
 
             {/* Show compact prior-innings comparison worm only once both innings have recorded overs */}
