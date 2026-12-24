@@ -415,9 +415,23 @@ export function LiveMatchPage() {
           >
             {effectiveMatch && (
               <Suspense fallback={<StadiumLoading />}>
-                <LazyBlueprintPitch match={effectiveMatch} balls={displayBallsDesc} />
+                <LazyBlueprintPitch
+                  match={effectiveMatch}
+                  balls={displayBallsDesc}
+                  scorecard={scorecard}
+                  selectedBallOverride={replayBall}
+                  isReplay={feedMode === 'replay'}
+                />
               </Suspense>
             )}
+            <div className="grid gap-6 lg:grid-cols-12">
+              <div className="lg:col-span-5">
+                {effectiveMatch && <MatchPulsePanel match={effectiveMatch} balls={displayBallsDesc} />}
+              </div>
+              <div className="lg:col-span-7">
+                <BallFeed balls={displayBallsDesc} maxItems={12} highlightSeq={replayBall?.seq ?? null} />
+              </div>
+            </div>
           </motion.div>
         )}
 
