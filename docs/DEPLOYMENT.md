@@ -39,8 +39,8 @@ Target architecture: **Vercel (Frontend)** + **Render Always-On Web Service (Bac
    | `DEMO_BALL_INTERVAL_MS` | `2800` |
    | `DEMO_SIMULATOR_ENABLED` | `true` |
    | `GEMINI_API_KEY` | Your Google Gemini API key (server-side ONLY) |
-   | `GEMINI_MODEL_FAST` | `gemini-3.5-flash-lite` |
-   | `GEMINI_MODEL_REASONING` | `gemini-3.5-flash` |
+   | `GEMINI_MODEL_FAST` | `gemini-3.1-flash-lite` |
+   | `GEMINI_MODEL_REASONING` | `gemini-3.1-flash-lite` |
 4. Health check path is configured to `/api/health` (returns immediately with `dbConnected: true`).
 5. Render terminates TLS automatically, exposing:
    - REST: `https://<your-render-app>.onrender.com`
