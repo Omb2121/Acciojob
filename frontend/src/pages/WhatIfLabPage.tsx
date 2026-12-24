@@ -279,7 +279,7 @@ export function WhatIfLabPage() {
       {/* Cinematic Hero Section */}
       <section
         data-gsap="hero"
-        className="relative overflow-hidden rounded-3xl border border-teal-400/20 bg-gradient-to-br from-[#061224] via-[#07182c] to-[#052320] p-6 sm:p-8 shadow-2xl"
+        className="relative overflow-hidden rounded-3xl border border-teal-400/20 bg-gradient-to-br from-[#061224] via-[#07182c] to-[#052320] p-4 sm:p-8 shadow-2xl"
       >
         <div
           aria-hidden="true"
@@ -318,7 +318,7 @@ export function WhatIfLabPage() {
                 type="button"
                 aria-selected={mode === 'ball-fork'}
                 onClick={() => setMode('ball-fork')}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-semibold transition ${
+                className={`inline-flex min-h-[40px] sm:min-h-[34px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-semibold transition ${
                   mode === 'ball-fork' ? 'bg-emerald-500 text-stadium-950' : 'text-slate-300 hover:text-white'
                 }`}
               >
@@ -330,7 +330,7 @@ export function WhatIfLabPage() {
                 type="button"
                 aria-selected={mode === 'scenario'}
                 onClick={() => setMode('scenario')}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-semibold transition ${
+                className={`inline-flex min-h-[40px] sm:min-h-[34px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-semibold transition ${
                   mode === 'scenario' ? 'bg-cyan-400 text-stadium-950' : 'text-slate-300 hover:text-white'
                 }`}
               >
@@ -351,7 +351,7 @@ export function WhatIfLabPage() {
                 key={s.num}
                 type="button"
                 onClick={() => scrollToStep(s.targetId)}
-                className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-left text-[11px] font-semibold transition ${
+                className={`flex min-h-[44px] items-center gap-2 rounded-xl border px-3 py-2 text-left text-[11px] font-semibold transition ${
                   current
                     ? 'border-emerald-400 bg-emerald-500/20 text-white shadow-glow-sm'
                     : done

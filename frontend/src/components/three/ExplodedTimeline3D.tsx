@@ -356,6 +356,7 @@ export function ExplodedTimeline3D({ result }: { result: WhatIfResponse }) {
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const [explodePct, setExplodePct] = useState(0);
   const [inView, setInView] = useState(true);
+  const [tabActive, setTabActive] = useState(() => (typeof document !== 'undefined' ? !document.hidden : true));
   const [resetTick, setResetTick] = useState(0);
   const [tier] = useState(() => detectGpuTier());
 
@@ -389,6 +390,12 @@ export function ExplodedTimeline3D({ result }: { result: WhatIfResponse }) {
     const obs = new IntersectionObserver((e) => setInView(e[0]?.isIntersecting ?? true), { threshold: 0.05 });
     obs.observe(el);
     return () => obs.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const onVis = () => setTabActive(!document.hidden);
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
   }, []);
 
   const isExploded = explodePct >= 40;
@@ -490,7 +497,7 @@ export function ExplodedTimeline3D({ result }: { result: WhatIfResponse }) {
             type="button"
             aria-label="Reset 3D explorer camera"
             onClick={() => setResetTick((n) => n + 1)}
-            className="inline-flex h-[34px] w-[34px] items-center justify-center rounded-lg border border-white/15 bg-white/5 text-slate-200 hover:border-emerald-400/40"
+            className="inline-flex h-[40px] w-[40px] sm:h-[34px] sm:w-[34px] items-center justify-center rounded-lg border border-white/15 bg-white/5 text-slate-200 hover:border-emerald-400/40"
           >
             <RotateCcw className="h-3.5 w-3.5" />
           </button>
@@ -500,7 +507,7 @@ export function ExplodedTimeline3D({ result }: { result: WhatIfResponse }) {
       <div className="relative h-[380px] sm:h-[440px] w-full">
         <Canvas
           dpr={[1, 1.25]}
-          frameloop={inView ? 'always' : 'demand'}
+          frameloop={inView && tabActive ? 'always' : 'demand'}
           camera={{ position: [2.5, 6.2, 18.5], fov: 42, near: 0.5, far: 120 }}
         >
           <color attach="background" args={['#030b18']} />

@@ -84,6 +84,18 @@ export function ParticleScatterHero({ hostRef }: { hostRef: React.RefObject<HTML
     let onPointerLeave: (() => void) | null = null;
     let onVisibility: (() => void) | null = null;
     let onResize: (() => void) | null = null;
+    let onReduceMotion: ((e: MediaQueryListEvent) => void) | null = null;
+    const reduceMq = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    if (reduceMq) {
+      onReduceMotion = (e: MediaQueryListEvent) => {
+        if (e.matches) {
+          cancelled = true;
+          if (rafId) window.cancelAnimationFrame(rafId);
+          setUseStaticFallback(true);
+        }
+      };
+      reduceMq.addEventListener?.('change', onReduceMotion);
+    }
 
     const img = new Image();
     img.crossOrigin = 'anonymous';
@@ -365,6 +377,7 @@ export function ParticleScatterHero({ hostRef }: { hostRef: React.RefObject<HTML
       io?.disconnect();
       if (onVisibility) document.removeEventListener('visibilitychange', onVisibility);
       if (onResize) window.removeEventListener('resize', onResize);
+      if (reduceMq && onReduceMotion) reduceMq.removeEventListener?.('change', onReduceMotion);
       if (onPointerMove) host.removeEventListener('pointermove', onPointerMove);
       if (onPointerLeave) host.removeEventListener('pointerleave', onPointerLeave);
       geometry?.dispose();

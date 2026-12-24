@@ -447,6 +447,7 @@ export function BlueprintPitchScene({
 
   const [liquidMode, setLiquidMode] = useState(true);
   const [inView, setInView] = useState(true);
+  const [tabActive, setTabActive] = useState(() => (typeof document !== 'undefined' ? !document.hidden : true));
   const [resetTick, setResetTick] = useState(0);
   const [zoomAction, setZoomAction] = useState<{ dir: 'in' | 'out'; tick: number } | null>(null);
   const [tier] = useState(() => detectGpuTier());
@@ -466,6 +467,12 @@ export function BlueprintPitchScene({
     const obs = new IntersectionObserver((e) => setInView(e[0]?.isIntersecting ?? true), { threshold: 0.05 });
     obs.observe(el);
     return () => obs.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const onVis = () => setTabActive(!document.hidden);
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
   }, []);
 
   // Lightweight 2D SVG fallback for mobile, low-powered devices, no-WebGL, or reduced motion
@@ -507,7 +514,7 @@ export function BlueprintPitchScene({
             type="button"
             aria-pressed={liquidMode}
             onClick={() => setLiquidMode((v) => !v)}
-            className={`inline-flex min-h-[34px] items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+            className={`inline-flex min-h-[40px] sm:min-h-[34px] items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
               liquidMode
                 ? 'border-cyan-400/55 bg-cyan-500/20 text-cyan-200'
                 : 'border-emerald-400/50 bg-emerald-500/20 text-emerald-200'
@@ -521,7 +528,7 @@ export function BlueprintPitchScene({
             type="button"
             aria-label="Zoom in blueprint"
             onClick={() => setZoomAction({ dir: 'in', tick: Date.now() })}
-            className="inline-flex h-[34px] w-[34px] items-center justify-center rounded-lg border border-white/15 bg-white/5 text-slate-200 hover:border-cyan-400/40"
+            className="inline-flex h-[40px] w-[40px] sm:h-[34px] sm:w-[34px] items-center justify-center rounded-lg border border-white/15 bg-white/5 text-slate-200 hover:border-cyan-400/40"
           >
             <Plus className="h-3.5 w-3.5" />
           </button>
@@ -529,7 +536,7 @@ export function BlueprintPitchScene({
             type="button"
             aria-label="Zoom out blueprint"
             onClick={() => setZoomAction({ dir: 'out', tick: Date.now() })}
-            className="inline-flex h-[34px] w-[34px] items-center justify-center rounded-lg border border-white/15 bg-white/5 text-slate-200 hover:border-cyan-400/40"
+            className="inline-flex h-[40px] w-[40px] sm:h-[34px] sm:w-[34px] items-center justify-center rounded-lg border border-white/15 bg-white/5 text-slate-200 hover:border-cyan-400/40"
           >
             <Minus className="h-3.5 w-3.5" />
           </button>
@@ -537,7 +544,7 @@ export function BlueprintPitchScene({
             type="button"
             aria-label="Reset blueprint camera"
             onClick={() => setResetTick((n) => n + 1)}
-            className="inline-flex h-[34px] items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:border-cyan-400/40"
+            className="inline-flex min-h-[40px] sm:min-h-[34px] items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:border-cyan-400/40"
           >
             <RotateCcw className="h-3 w-3" />
             <span className="hidden sm:inline">Reset</span>
@@ -557,7 +564,7 @@ export function BlueprintPitchScene({
       >
         <Canvas
           dpr={[1, 1.25]}
-          frameloop={inView ? 'always' : 'demand'}
+          frameloop={inView && tabActive ? 'always' : 'demand'}
           camera={{ position: [0, 62, 10], fov: 44, near: 0.5, far: 250 }}
         >
           <color attach="background" args={['#020a18']} />

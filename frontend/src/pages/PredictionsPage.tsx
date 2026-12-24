@@ -182,7 +182,8 @@ export function PredictionsPage() {
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="lg:col-span-7 space-y-6 min-w-0">
           {/* Prediction Arena Card */}
-          <div data-gsap="stagger" data-jelly className="broadcast-panel relative overflow-hidden p-5 sm:p-6 space-y-5">
+          <div data-gsap="stagger">
+            <div data-jelly className="broadcast-panel relative overflow-hidden p-5 sm:p-6 space-y-5">
             <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-emerald-400/80 via-cyan-400/70 to-amber-400/60" />
 
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -315,6 +316,7 @@ export function PredictionsPage() {
                 </button>
               </form>
             )}
+            </div>
           </div>
 
           {/* Model vs Crowd Distribution Analytics */}
@@ -430,7 +432,8 @@ export function PredictionsPage() {
         </div>
 
         {/* Animated Live Leaderboard (sits below prediction card on mobile!) */}
-        <div data-gsap="stagger" data-jelly className="lg:col-span-5 space-y-6 min-w-0">
+        <div data-gsap="stagger" className="lg:col-span-5 min-w-0">
+          <div data-jelly className="space-y-6">
           <div className="broadcast-panel overflow-hidden">
             <div className="flex items-center justify-between border-b border-white/10 bg-stadium-850/70 px-5 py-3.5">
               <div className="flex items-center gap-2">
@@ -504,11 +507,13 @@ export function PredictionsPage() {
             height={210}
             title="Live Score Projection Trajectory"
           />
+          </div>
         </div>
       </div>
 
       {/* Player Performance Comparisons */}
-      <section data-gsap="reveal" data-jelly aria-label="Player performance comparisons" className="space-y-3">
+      <section data-gsap="reveal" aria-label="Player performance comparisons">
+        <div data-jelly className="space-y-3">
         <div className="flex items-center gap-2">
           <CheckCircle2 className="h-4 w-4 text-emerald-400" />
           <h2 className="font-display text-base font-bold text-white">Player Performance Comparisons</h2>
@@ -517,6 +522,7 @@ export function PredictionsPage() {
           batters={intelligence?.playerImpact?.batters || []}
           bowlers={intelligence?.playerImpact?.bowlers || []}
         />
+        </div>
       </section>
     </div>
   );

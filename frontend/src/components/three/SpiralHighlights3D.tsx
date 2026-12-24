@@ -264,10 +264,12 @@ export function SpiralHighlights3D({ balls }: { balls: BallRecord[] }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const pointerDownX = useRef<number | null>(null);
   const dragOffsetRad = useRef(0);
+  const wheelCooldownRef = useRef(0);
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [detailOpen, setDetailOpen] = useState(false);
   const [inView, setInView] = useState(true);
+  const [tabActive, setTabActive] = useState(() => (typeof document !== 'undefined' ? !document.hidden : true));
   const [tier] = useState(() => detectGpuTier());
 
   const highlights = useMemo(
@@ -295,6 +297,12 @@ export function SpiralHighlights3D({ balls }: { balls: BallRecord[] }) {
     const obs = new IntersectionObserver((e) => setInView(e[0]?.isIntersecting ?? true), { threshold: 0.05 });
     obs.observe(el);
     return () => obs.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const onVis = () => setTabActive(!document.hidden);
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
   }, []);
 
   if (highlights.length === 0) {
@@ -355,7 +363,7 @@ export function SpiralHighlights3D({ balls }: { balls: BallRecord[] }) {
             type="button"
             onClick={() => step(-1)}
             aria-label="Previous highlight"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-slate-200 hover:border-emerald-400/50"
+            className="inline-flex h-10 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-slate-200 hover:border-emerald-400/50"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
@@ -366,7 +374,7 @@ export function SpiralHighlights3D({ balls }: { balls: BallRecord[] }) {
             type="button"
             onClick={() => step(1)}
             aria-label="Next highlight"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-slate-200 hover:border-emerald-400/50"
+            className="inline-flex h-10 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-slate-200 hover:border-emerald-400/50"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
@@ -399,14 +407,18 @@ export function SpiralHighlights3D({ balls }: { balls: BallRecord[] }) {
             pointerDownX.current = null;
           }}
           onWheel={(e) => {
-            if (Math.abs(e.deltaY) > 12 || Math.abs(e.deltaX) > 12) {
-              step(e.deltaY > 0 || e.deltaX > 0 ? 1 : -1);
-            }
+            // Only rotate on deliberate horizontal wheel or strong shift-wheel so vertical page scroll stays silky-smooth
+            const horiz = Math.abs(e.deltaX);
+            if (horiz < 20 && !e.shiftKey) return;
+            const now = Date.now();
+            if (now - wheelCooldownRef.current < 260) return;
+            wheelCooldownRef.current = now;
+            step((horiz >= 20 ? e.deltaX : e.deltaY) > 0 ? 1 : -1);
           }}
         >
           <Canvas
             dpr={[1, 1.25]}
-            frameloop={inView ? 'always' : 'demand'}
+            frameloop={inView && tabActive ? 'always' : 'demand'}
             camera={{ position: [0, 0.6, 12.2], fov: 44, near: 0.5, far: 80 }}
           >
             <color attach="background" args={['#020916']} />

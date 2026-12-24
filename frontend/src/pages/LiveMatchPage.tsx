@@ -294,7 +294,7 @@ export function LiveMatchPage() {
             onClick={toggleWicketAlerts}
             aria-pressed={wicketAlertsEnabled}
             title={wicketAlertsEnabled ? 'Disable live wicket push notifications' : 'Enable live wicket push notifications'}
-            className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition ${
+            className={`inline-flex min-h-[40px] sm:min-h-[34px] items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition ${
               wicketAlertsEnabled
                 ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-200 shadow-glow-sm'
                 : 'border-white/10 bg-stadium-900/80 text-slate-300 hover:border-emerald-400/40 hover:text-white'
