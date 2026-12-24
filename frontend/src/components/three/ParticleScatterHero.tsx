@@ -70,8 +70,9 @@ export function ParticleScatterHero({ hostRef }: { hostRef: React.RefObject<HTML
       return;
     }
 
-    const cols = tier === 'high' ? 460 : 290;
-    const rows = tier === 'high' ? 196 : 124;
+    // Balanced density for buttery 60fps spring physics without saturating main thread
+    const cols = tier === 'high' ? 240 : 150;
+    const rows = tier === 'high' ? 88 : 56;
 
     let cancelled = false;
     let rafId = 0;
@@ -159,8 +160,8 @@ export function ParticleScatterHero({ hostRef }: { hostRef: React.RefObject<HTML
           colors[i3 + 1] = cg;
           colors[i3 + 2] = cb;
 
-          // Brighter highlights slightly larger; near-black background tiny so hero stays clean
-          sizes[ptr] = lum < 0.04 ? 0.55 : (tier === 'high' ? 1.55 : 2.1) * (0.72 + lum * 0.85);
+          // Brighter highlights slightly larger to keep stadium oval rich & crisp at 21k/8.4k density
+          sizes[ptr] = lum < 0.04 ? 0.75 : (tier === 'high' ? 2.85 : 3.4) * (0.75 + lum * 0.85);
           depths[ptr] = lum;
           ptr += 1;
         }
@@ -171,7 +172,7 @@ export function ParticleScatterHero({ hostRef }: { hostRef: React.RefObject<HTML
         alpha: true,
         powerPreference: 'high-performance',
       });
-      const pixelRatio = Math.min(window.devicePixelRatio || 1, tier === 'high' ? 1.5 : 1.25);
+      const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.25);
       renderer.setPixelRatio(pixelRatio);
       renderer.setSize(width, height);
       renderer.setClearColor(0x000000, 0);
@@ -236,11 +237,24 @@ export function ParticleScatterHero({ hostRef }: { hostRef: React.RefObject<HTML
 
       let visible = true;
       let tabActive = !document.hidden;
+      let physicsAwake = false;
       const repulseRadius = 1.65;
       const repulseRadiusSq = repulseRadius * repulseRadius;
       const springK = 0.085;
       const damping = 0.82;
       let lastTime = performance.now();
+
+      const wakePhysics = () => {
+        physicsAwake = true;
+      };
+
+      const prevMove = onPointerMove;
+      onPointerMove = (e: PointerEvent) => {
+        prevMove?.(e);
+        wakePhysics();
+      };
+      host.removeEventListener('pointermove', prevMove);
+      host.addEventListener('pointermove', onPointerMove, { passive: true });
 
       const loop = (now: number) => {
         if (cancelled || !visible || !tabActive || !renderer || !material) {
@@ -251,49 +265,54 @@ export function ParticleScatterHero({ hostRef }: { hostRef: React.RefObject<HTML
         lastTime = now;
         material.uniforms.uTime.value += dt;
 
-        let anyMoved = false;
-        for (let i = 0; i < count; i += 1) {
-          const i3 = i * 3;
-          let px = livePos[i3];
-          let py = livePos[i3 + 1];
-          let pz = livePos[i3 + 2];
-          let vx = vel[i3];
-          let vy = vel[i3 + 1];
-          let vz = vel[i3 + 2];
+        // Skip CPU loop entirely when idle & settled — GPU vertex shader handles breathing drift!
+        if (physicsAwake || cursorActive) {
+          let anyMoved = false;
+          for (let i = 0; i < count; i += 1) {
+            const i3 = i * 3;
+            let px = livePos[i3];
+            let py = livePos[i3 + 1];
+            let pz = livePos[i3 + 2];
+            let vx = vel[i3];
+            let vy = vel[i3 + 1];
+            let vz = vel[i3 + 2];
 
-          if (cursorActive) {
-            const dx = px - cursorX;
-            const dy = py - cursorY;
-            const dSq = dx * dx + dy * dy;
-            if (dSq < repulseRadiusSq && dSq > 0.0001) {
-              const d = Math.sqrt(dSq);
-              const force = (1 - d / repulseRadius) * 0.19;
-              vx += (dx / d) * force;
-              vy += (dy / d) * force;
-              vz += force * 0.72;
+            if (cursorActive) {
+              const dx = px - cursorX;
+              const dy = py - cursorY;
+              const dSq = dx * dx + dy * dy;
+              if (dSq < repulseRadiusSq && dSq > 0.0001) {
+                const d = Math.sqrt(dSq);
+                const force = (1 - d / repulseRadius) * 0.19;
+                vx += (dx / d) * force;
+                vy += (dy / d) * force;
+                vz += force * 0.72;
+              }
+            }
+
+            vx = (vx + (basePos[i3] - px) * springK) * damping;
+            vy = (vy + (basePos[i3 + 1] - py) * springK) * damping;
+            vz = (vz + (basePos[i3 + 2] - pz) * springK) * damping;
+
+            if (Math.abs(vx) > 0.0005 || Math.abs(vy) > 0.0005 || Math.abs(vz) > 0.0005) {
+              px += vx;
+              py += vy;
+              pz += vz;
+              livePos[i3] = px;
+              livePos[i3 + 1] = py;
+              livePos[i3 + 2] = pz;
+              vel[i3] = vx;
+              vel[i3 + 1] = vy;
+              vel[i3 + 2] = vz;
+              anyMoved = true;
             }
           }
 
-          vx = (vx + (basePos[i3] - px) * springK) * damping;
-          vy = (vy + (basePos[i3 + 1] - py) * springK) * damping;
-          vz = (vz + (basePos[i3 + 2] - pz) * springK) * damping;
-
-          if (Math.abs(vx) > 0.00035 || Math.abs(vy) > 0.00035 || Math.abs(vz) > 0.00035) {
-            px += vx;
-            py += vy;
-            pz += vz;
-            livePos[i3] = px;
-            livePos[i3 + 1] = py;
-            livePos[i3 + 2] = pz;
-            vel[i3] = vx;
-            vel[i3 + 1] = vy;
-            vel[i3 + 2] = vz;
-            anyMoved = true;
+          if (anyMoved) {
+            posAttr.needsUpdate = true;
+          } else if (!cursorActive) {
+            physicsAwake = false;
           }
-        }
-
-        if (anyMoved) {
-          posAttr.needsUpdate = true;
         }
 
         renderer.render(scene, camera);
@@ -328,7 +347,7 @@ export function ParticleScatterHero({ hostRef }: { hostRef: React.RefObject<HTML
         const nh = container.clientHeight || 280;
         camera.aspect = nw / nh;
         camera.updateProjectionMatrix();
-        const pr = Math.min(window.devicePixelRatio || 1, tier === 'high' ? 1.5 : 1.25);
+        const pr = Math.min(window.devicePixelRatio || 1, 1.25);
         renderer.setPixelRatio(pr);
         material.uniforms.uPixelRatio.value = pr;
         renderer.setSize(nw, nh);

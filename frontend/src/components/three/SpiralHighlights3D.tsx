@@ -405,7 +405,7 @@ export function SpiralHighlights3D({ balls }: { balls: BallRecord[] }) {
           }}
         >
           <Canvas
-            dpr={[1, 1.5]}
+            dpr={[1, 1.25]}
             frameloop={inView ? 'always' : 'demand'}
             camera={{ position: [0, 0.6, 12.2], fov: 44, near: 0.5, far: 80 }}
           >

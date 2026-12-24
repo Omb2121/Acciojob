@@ -105,16 +105,16 @@ export function CrowdInstances({ compact = false }: { compact?: boolean }) {
 
   return (
     <group name="crowd-instances">
-      {/* Instanced stadium seats */}
+      {/* Instanced stadium seats (Lambert = ~4x faster fragment shader on integrated GPUs) */}
       <instancedMesh ref={seatMeshRef} args={[undefined, undefined, seats.length]}>
         <boxGeometry args={[1.45, 0.52, 0.9]} />
-        <meshStandardMaterial roughness={0.72} metalness={0.1} />
+        <meshLambertMaterial />
       </instancedMesh>
 
       {/* Instanced spectator silhouettes */}
       <instancedMesh ref={crowdMeshRef} args={[undefined, undefined, spectators.length]}>
-        <capsuleGeometry args={[0.38, 0.65, 4, 6]} />
-        <meshStandardMaterial roughness={0.85} metalness={0.05} />
+        <capsuleGeometry args={[0.38, 0.65, 3, 5]} />
+        <meshLambertMaterial />
       </instancedMesh>
     </group>
   );

@@ -70,6 +70,7 @@ export function StadiumScene({
   const [selectedPlayer, setSelectedPlayer] = useState<SelectedPlayer3D | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [inView, setInView] = useState(true);
+  const [tabVisible, setTabVisible] = useState(() => (typeof document !== 'undefined' ? !document.hidden : true));
   const [webglOk] = useState(() => hasWebGLSupport());
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth < 768 : false
@@ -159,6 +160,12 @@ export function StadiumScene({
     );
     obs.observe(el);
     return () => obs.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const onVis = () => setTabVisible(!document.hidden);
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
   }, []);
 
   useEffect(() => {
@@ -261,8 +268,8 @@ export function StadiumScene({
       <CanvasErrorBoundary fallback={<StadiumFallback onSwitch2D={onSwitch2D} />}>
         <Canvas
           shadows={!isMobile}
-          dpr={isMobile ? [1, 1.35] : [1, 1.75]}
-          frameloop={inView ? 'always' : 'demand'}
+          dpr={isMobile ? [1, 1.15] : [1, 1.35]}
+          frameloop={inView && tabVisible ? 'always' : 'demand'}
           camera={{ position: DEFAULT_PRESET.position, fov: 44, near: 0.5, far: 480 }}
           gl={{ antialias: !isMobile, powerPreference: 'high-performance' }}
           onPointerMissed={() => setSelectedPlayer(null)}

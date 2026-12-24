@@ -556,7 +556,7 @@ export function BlueprintPitchScene({
         }}
       >
         <Canvas
-          dpr={[1, 1.5]}
+          dpr={[1, 1.25]}
           frameloop={inView ? 'always' : 'demand'}
           camera={{ position: [0, 62, 10], fov: 44, near: 0.5, far: 250 }}
         >

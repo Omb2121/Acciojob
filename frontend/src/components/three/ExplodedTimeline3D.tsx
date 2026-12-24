@@ -499,7 +499,7 @@ export function ExplodedTimeline3D({ result }: { result: WhatIfResponse }) {
 
       <div className="relative h-[380px] sm:h-[440px] w-full">
         <Canvas
-          dpr={[1, 1.5]}
+          dpr={[1, 1.25]}
           frameloop={inView ? 'always' : 'demand'}
           camera={{ position: [2.5, 6.2, 18.5], fov: 42, near: 0.5, far: 120 }}
         >

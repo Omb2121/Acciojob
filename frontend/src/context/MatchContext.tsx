@@ -72,6 +72,30 @@ export function MatchProvider({ children, matchId = 'demo' }: { children: React.
 
   const clientRef = useRef<CricketWsClient | null>(null);
   const seenSeqRef = useRef<Set<number>>(new Set());
+  const replayBatchRef = useRef<BallRecord[]>([]);
+  const replayFlushTimerRef = useRef<number | null>(null);
+  const replayMaxSeqRef = useRef<number>(0);
+
+  const flushReplayBatch = useCallback(() => {
+    if (replayFlushTimerRef.current !== null) {
+      window.clearTimeout(replayFlushTimerRef.current);
+      replayFlushTimerRef.current = null;
+    }
+    const batch = replayBatchRef.current;
+    if (batch.length === 0) return;
+    replayBatchRef.current = [];
+    const maxSeq = replayMaxSeqRef.current;
+
+    if (maxSeq > 0) {
+      setLastSeq((prev) => Math.max(prev, maxSeq));
+    }
+    setBalls((prev) => {
+      const bySeq = new Map<number, BallRecord>();
+      for (const b of prev) bySeq.set(b.seq, b);
+      for (const b of batch) bySeq.set(b.seq, b);
+      return Array.from(bySeq.values()).sort((a, b) => b.seq - a.seq).slice(0, 200);
+    });
+  }, []);
 
   const refreshMatch = useCallback(async () => {
     try {
@@ -220,20 +244,31 @@ export function MatchProvider({ children, matchId = 'demo' }: { children: React.
           if (!active) return;
           if (seenSeqRef.current.has(frame.seq)) return;
           seenSeqRef.current.add(frame.seq);
+
+          // Batch replayed WS bursts into ONE state update instead of 1,000 full-app re-renders!
+          if (frame.replayed) {
+            replayBatchRef.current.push(frame.ball);
+            if (frame.seq > replayMaxSeqRef.current) replayMaxSeqRef.current = frame.seq;
+            if (replayFlushTimerRef.current === null) {
+              replayFlushTimerRef.current = window.setTimeout(flushReplayBatch, 120);
+            }
+            return;
+          }
+
           setLastSeq((prev) => Math.max(prev, frame.seq));
           setBalls((prev) => {
-            const next = [frame.ball, ...prev].sort((a, b) => b.seq - a.seq);
-            return next.slice(0, 200);
+            if (prev.length > 0 && frame.ball.seq > prev[0].seq) {
+              return prev.length >= 200 ? [frame.ball, ...prev.slice(0, 199)] : [frame.ball, ...prev];
+            }
+            return [frame.ball, ...prev].sort((a, b) => b.seq - a.seq).slice(0, 200);
           });
           if (frame.summary) {
             setMatch(frame.summary);
-          } else if (!frame.replayed) {
+          } else {
             refreshMatch();
           }
-          if (!frame.replayed) {
-            refreshScorecard();
-            refreshIntelligence();
-          }
+          refreshScorecard();
+          refreshIntelligence();
         },
         onCommentaryUpdate: (frame) => {
           if (!active) return;
@@ -283,6 +318,10 @@ export function MatchProvider({ children, matchId = 'demo' }: { children: React.
 
     return () => {
       active = false;
+      if (replayFlushTimerRef.current !== null) {
+        window.clearTimeout(replayFlushTimerRef.current);
+        replayFlushTimerRef.current = null;
+      }
       wsClient.disconnect();
       clientRef.current = null;
     };
@@ -291,12 +330,13 @@ export function MatchProvider({ children, matchId = 'demo' }: { children: React.
   // Refresh derived views after initial replay settles
   useEffect(() => {
     if (wsStatus === 'live') {
+      flushReplayBatch();
       refreshMatch();
       refreshScorecard();
       refreshIntelligence();
       refreshCommunity();
     }
-  }, [wsStatus, refreshMatch, refreshScorecard, refreshIntelligence, refreshCommunity]);
+  }, [wsStatus, flushReplayBatch, refreshMatch, refreshScorecard, refreshIntelligence, refreshCommunity]);
 
   const reconnectWs = useCallback(() => {
     if (clientRef.current) {
