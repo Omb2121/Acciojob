@@ -18,8 +18,13 @@
       radial-gradient(ellipse 80% 50% at 50% -15%, rgba(16, 185, 129, 0.14), transparent 60%),
       radial-gradient(ellipse 50% 35% at 90% 20%, rgba(56, 189, 248, 0.08), transparent 55%),
       linear-gradient(180deg, #040812 0%, #070e1d 45%, #040812 100%);
-    background-attachment: fixed;
     overflow-x: clip;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
   }
 
   input, select, textarea, button {

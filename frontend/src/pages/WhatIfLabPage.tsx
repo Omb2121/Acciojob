@@ -398,7 +398,7 @@ export function WhatIfLabPage() {
       {mode === 'ball-fork' ? (
         <div className="space-y-5">
           {/* STEP 1 — SELECT A MOMENT */}
-          <section id="whatif-step-1" className="broadcast-panel p-5 sm:p-6 space-y-4">
+          <section id="whatif-step-1" data-gsap="reveal" className="broadcast-panel p-5 sm:p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/20 stat-mono text-xs font-bold text-emerald-300">
@@ -482,7 +482,7 @@ export function WhatIfLabPage() {
           </section>
 
           {/* STEP 2 — CHANGE THE OUTCOME */}
-          <section id="whatif-step-2" className="broadcast-panel p-5 sm:p-6 space-y-4">
+          <section id="whatif-step-2" data-gsap="reveal" className="broadcast-panel p-5 sm:p-6 space-y-4">
             <div className="flex items-center gap-2.5">
               <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-500/20 stat-mono text-xs font-bold text-cyan-300">
                 2
@@ -543,7 +543,7 @@ export function WhatIfLabPage() {
           </section>
 
           {/* STEP 3 — SIMULATE */}
-          <section id="whatif-step-3" className="broadcast-panel p-5 sm:p-6 space-y-4">
+          <section id="whatif-step-3" data-gsap="reveal" className="broadcast-panel p-5 sm:p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/20 stat-mono text-xs font-bold text-emerald-300">

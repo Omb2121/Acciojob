@@ -52,7 +52,8 @@ export function useStadiumPageMotion(
         const reveals = root.querySelectorAll<HTMLElement>('[data-gsap="reveal"]');
         reveals.forEach((el) => {
           gsap.from(el, {
-            y: 28,
+            y: 24,
+            scale: 0.985,
             opacity: 0,
             duration: 0.62,
             ease: 'power3.out',
@@ -64,6 +65,26 @@ export function useStadiumPageMotion(
               invalidateOnRefresh: true,
             },
           });
+        });
+
+        // Smooth scrubbed parallax depth drift (GPU transform only)
+        const parallaxItems = root.querySelectorAll<HTMLElement>('[data-gsap="parallax"]');
+        parallaxItems.forEach((el) => {
+          gsap.fromTo(
+            el,
+            { yPercent: -5 },
+            {
+              yPercent: 6,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: el.parentElement || el,
+                start: 'top bottom',
+                end: 'bottom top',
+                scrub: 0.6,
+                invalidateOnRefresh: true,
+              },
+            }
+          );
         });
 
         const scrollGroups = root.querySelectorAll<HTMLElement>('[data-gsap="scroll-group"]');

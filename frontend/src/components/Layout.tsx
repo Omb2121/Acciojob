@@ -47,9 +47,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const location = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
   const headerRef = useRef<HTMLElement | null>(null);
+  const scrollBarRef = useRef<HTMLDivElement | null>(null);
   const inn = match?.activeInnings;
 
-  // GSAP header mount choreography (logo + nav links stagger)
+  // GSAP header mount choreography + GPU-only scroll progress laser bar
   useGSAP(
     () => {
       const mm = gsap.matchMedia();
@@ -70,6 +71,23 @@ export function Layout({ children }: { children: React.ReactNode }) {
           ease: 'power2.out',
           clearProps: 'transform,opacity',
         });
+        if (scrollBarRef.current) {
+          gsap.fromTo(
+            scrollBarRef.current,
+            { scaleX: 0 },
+            {
+              scaleX: 1,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: document.documentElement,
+                start: 'top top',
+                end: 'bottom bottom',
+                scrub: 0.25,
+                invalidateOnRefresh: true,
+              },
+            }
+          );
+        }
       });
       return () => mm.revert();
     },
@@ -106,6 +124,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
       {/* Top sticky header (mobile compact + tablet compact nav + desktop full nav) */}
       <header ref={headerRef} className="sticky top-0 z-40 border-b border-white/10 bg-stadium-950/90 backdrop-blur-xl safe-top">
+        {/* GPU-composited scroll progress laser bar (zero React state updates) */}
+        <div
+          ref={scrollBarRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] origin-left bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400"
+          style={{ transform: 'scaleX(0)' }}
+        />
         <div className="mx-auto flex w-full max-w-7xl 2xl:max-w-[1520px] items-center justify-between gap-2 sm:gap-3 px-3 py-2.5 sm:px-5 lg:px-6">
           <Link data-gsap="nav-brand" to="/" className="flex items-center gap-2 shrink-0 group min-h-[44px]">
             <div className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 text-stadium-950 shadow-glow-sm transition group-hover:scale-105">
