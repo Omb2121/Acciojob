@@ -14,7 +14,6 @@ import {
   FlaskConical,
   Handshake,
   Layers,
-  MessageSquare,
   ShieldCheck,
   Sparkles,
   TrendingUp,
@@ -99,13 +98,6 @@ export function LandingPage() {
       title: 'AI Cricket Analyst',
       desc: 'Gemini-powered answers backed strictly by MongoDB calculations with citations & refusal guardrails.',
       badge: 'Grounded AI',
-    },
-    {
-      to: '/chat',
-      icon: MessageSquare,
-      title: 'Fan Community',
-      desc: 'Real WebSocket presence, persisted reactions, live match polls, 5/10s rate limit, and HTTP 422 moderation.',
-      badge: 'HTTP 422 Guard',
     },
     {
       to: '/stream',

@@ -12,7 +12,6 @@ import { LandingPage } from './pages/LandingPage';
 const AuthPage = lazy(() => import('./pages/AuthPage').then((m) => ({ default: m.AuthPage })));
 const LiveMatchPage = lazy(() => import('./pages/LiveMatchPage').then((m) => ({ default: m.LiveMatchPage })));
 const PredictionsPage = lazy(() => import('./pages/PredictionsPage').then((m) => ({ default: m.PredictionsPage })));
-const ChatPage = lazy(() => import('./pages/ChatPage').then((m) => ({ default: m.ChatPage })));
 const AskPage = lazy(() => import('./pages/AskPage').then((m) => ({ default: m.AskPage })));
 const WhatIfLabPage = lazy(() => import('./pages/WhatIfLabPage').then((m) => ({ default: m.WhatIfLabPage })));
 const StreamObservabilityPage = lazy(() =>
@@ -32,7 +31,7 @@ function AppRoutes() {
         <Route path="/auth" element={<AuthPage />} />
         <Route path="/live" element={<LiveMatchPage />} />
         <Route path="/predictions" element={<PredictionsPage />} />
-        <Route path="/chat" element={<ChatPage />} />
+        <Route path="/chat" element={<Navigate to="/ask" replace />} />
         <Route path="/ask" element={<AskPage />} />
         <Route path="/what-if" element={<WhatIfLabPage />} />
         <Route path="/stream" element={<StreamObservabilityPage />} />

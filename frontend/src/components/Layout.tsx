@@ -11,7 +11,6 @@ import {
   LogIn,
   LogOut,
   Menu,
-  MessageSquare,
   Shield,
   Trophy,
   X,
@@ -26,19 +25,18 @@ const NAV_ITEMS = [
   { to: '/', label: 'Centre', icon: Home, end: true },
   { to: '/live', label: 'Live', icon: Activity },
   { to: '/predictions', label: 'Predict', icon: Trophy },
-  { to: '/chat', label: 'Chat', icon: MessageSquare },
   { to: '/ask', label: 'Ask AI', icon: Bot },
   { to: '/what-if', label: 'What-If', icon: FlaskConical },
   { to: '/stream', label: 'Stream', icon: Layers },
 ];
 
-// Mobile bottom bar: exact 5 core items + More menu containing What-If, Stream & Admin
+// Mobile bottom bar: 5 balanced core items + More menu containing Stream & Admin
 const MOBILE_PRIMARY = [
   { to: '/', label: 'Centre', icon: Home, end: true },
   { to: '/live', label: 'Live', icon: Activity },
   { to: '/predictions', label: 'Predict', icon: Trophy },
-  { to: '/chat', label: 'Chat', icon: MessageSquare },
   { to: '/ask', label: 'Ask AI', icon: Bot },
+  { to: '/what-if', label: 'What-If', icon: FlaskConical },
 ];
 
 export function Layout({ children }: { children: React.ReactNode }) {

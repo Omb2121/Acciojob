@@ -63,7 +63,7 @@ export function AuthPage() {
           </h1>
           <p className="text-xs text-slate-400">
             {mode === 'login'
-              ? 'Access over predictions, live fan chat, and your standings.'
+              ? 'Access over predictions, Ask AI, and your standings.'
               : 'Public signup always assigns the fan role server-side.'}
           </p>
         </div>
