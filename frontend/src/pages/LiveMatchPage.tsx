@@ -7,14 +7,18 @@ import {
   ChevronLeft,
   ChevronRight,
   ClipboardList,
+  Compass,
   History,
   Radio,
   RefreshCw,
   SkipForward,
+  Sparkles,
 } from 'lucide-react';
 import { StadiumLoading } from '../components/Stadium3D/StadiumLoading';
 
 const LazyStadiumScene = lazy(() => import('../components/Stadium3D/StadiumScene'));
+const LazyBlueprintPitch = lazy(() => import('../components/three/BlueprintPitchScene'));
+const LazySpiralHighlights = lazy(() => import('../components/three/SpiralHighlights3D'));
 import { useMatch } from '../context/MatchContext';
 import { ScoreboardHero } from '../components/ScoreboardHero';
 import { BallFeed } from '../components/BallFeed';
@@ -108,7 +112,7 @@ function buildReplayMatchSnapshot(liveMatch: MatchSummary, replayBall: BallRecor
 export function LiveMatchPage() {
   const pageRef = useRef<HTMLDivElement | null>(null);
   const { match, scorecard, intelligence, balls, wsStatus, wsMeta, lastSeq, loading, error, refreshMatch, reconnectWs } = useMatch();
-  const [tab, setTab] = useState<'commentary' | 'stadium3d' | 'scorecard' | 'worm'>('commentary');
+  const [tab, setTab] = useState<'commentary' | 'stadium3d' | 'blueprint' | 'highlights' | 'scorecard' | 'worm'>('commentary');
   const [feedMode, setFeedMode] = useState<'live' | 'replay'>('live');
   const [replaySeq, setReplaySeq] = useState<number | null>(null);
 
@@ -310,6 +314,8 @@ export function LiveMatchPage() {
         {[
           { id: 'commentary', label: 'Ball-by-Ball (2D)', icon: Radio },
           { id: 'stadium3d', label: 'Stadium 3D', icon: Box },
+          { id: 'blueprint', label: 'Blueprint', icon: Compass },
+          { id: 'highlights', label: 'Highlights 3D', icon: Sparkles },
           { id: 'scorecard', label: 'Scorecard', icon: ClipboardList },
           { id: 'worm', label: 'Match Analytics', icon: BarChart3 },
         ].map(({ id, label, icon: Icon }) => {
@@ -395,6 +401,38 @@ export function LiveMatchPage() {
                 <BallFeed balls={displayBallsDesc} maxItems={12} highlightSeq={replayBall?.seq ?? null} />
               </div>
             </div>
+          </motion.div>
+        )}
+
+        {tab === 'blueprint' && (
+          <motion.div
+            key="tab-blueprint"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            className="space-y-6"
+          >
+            {effectiveMatch && (
+              <Suspense fallback={<StadiumLoading />}>
+                <LazyBlueprintPitch match={effectiveMatch} balls={displayBallsDesc} />
+              </Suspense>
+            )}
+          </motion.div>
+        )}
+
+        {tab === 'highlights' && (
+          <motion.div
+            key="tab-highlights"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            className="space-y-6"
+          >
+            <Suspense fallback={<StadiumLoading />}>
+              <LazySpiralHighlights balls={displayBallsDesc} />
+            </Suspense>
           </motion.div>
         )}
 

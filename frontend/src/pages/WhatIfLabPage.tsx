@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { gsap, useGSAP } from '../lib/gsap';
 import { useStadiumPageMotion } from '../hooks/useStadiumMotion';
+
+const LazyExplodedTimeline3D = lazy(() => import('../components/three/ExplodedTimeline3D'));
 import {
   AlertTriangle,
   ArrowRight,
@@ -950,6 +952,11 @@ export function WhatIfLabPage() {
 
             {/* Animated Branching Timeline */}
             {result.forkedBall && <BranchingTimeline result={result} />}
+
+            {/* 3D Exploded Branching Timeline (lazy-loaded) */}
+            <Suspense fallback={null}>
+              <LazyExplodedTimeline3D result={result} />
+            </Suspense>
 
             {/* Distribution Chart with P10/P90 & Median Markers */}
             <DistributionChart

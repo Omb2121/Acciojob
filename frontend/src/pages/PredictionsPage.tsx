@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { gsap, useGSAP } from '../lib/gsap';
 import { useStadiumPageMotion } from '../hooks/useStadiumMotion';
+import { useJellyScroll } from '../hooks/useJellyScroll';
 import { Check, CheckCircle2, Clock, Lock, ShieldCheck, Sparkles, Trophy } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useMatch } from '../context/MatchContext';
@@ -28,6 +29,7 @@ export function PredictionsPage() {
   const { user, refreshUser } = useAuth();
   const { match, intelligence, leaderboard, refreshLeaderboard, matchId } = useMatch();
   useStadiumPageMotion(pageRef, []);
+  useJellyScroll(pageRef);
   const inn = match?.activeInnings;
   const forecast = intelligence?.nextOverForecast;
 
@@ -428,7 +430,7 @@ export function PredictionsPage() {
         </div>
 
         {/* Animated Live Leaderboard (sits below prediction card on mobile!) */}
-        <div data-gsap="stagger" className="lg:col-span-5 space-y-6 min-w-0">
+        <div data-gsap="stagger" data-jelly className="lg:col-span-5 space-y-6 min-w-0">
           <div className="broadcast-panel overflow-hidden">
             <div className="flex items-center justify-between border-b border-white/10 bg-stadium-850/70 px-5 py-3.5">
               <div className="flex items-center gap-2">
@@ -506,7 +508,7 @@ export function PredictionsPage() {
       </div>
 
       {/* Player Performance Comparisons */}
-      <section data-gsap="reveal" aria-label="Player performance comparisons" className="space-y-3">
+      <section data-gsap="reveal" data-jelly aria-label="Player performance comparisons" className="space-y-3">
         <div className="flex items-center gap-2">
           <CheckCircle2 className="h-4 w-4 text-emerald-400" />
           <h2 className="font-display text-base font-bold text-white">Player Performance Comparisons</h2>

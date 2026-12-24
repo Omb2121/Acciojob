@@ -6,6 +6,7 @@ import {
   seededHash,
 } from '../components/Stadium3D/constants';
 import { playBroadcastEventCue } from '../lib/stadiumAudio';
+import { getHeroParticleCount } from '../lib/gpuTier';
 
 describe('Stadium 3D constants & deterministic shot helpers', () => {
   it('defines 5 distinct camera presets above the ground plane', () => {
@@ -51,5 +52,12 @@ describe('Stadium 3D constants & deterministic shot helpers', () => {
     expect(playBroadcastEventCue('six', false)).toBe(false);
     expect(playBroadcastEventCue('wicket', false)).toBe(false);
     expect(playBroadcastEventCue('four', false)).toBe(false);
+  });
+
+  it('scales particle scatter count by GPU tier and disables on low/off', () => {
+    expect(getHeroParticleCount('high')).toBe(90000);
+    expect(getHeroParticleCount('medium')).toBe(36000);
+    expect(getHeroParticleCount('low')).toBe(0);
+    expect(getHeroParticleCount('off')).toBe(0);
   });
 });

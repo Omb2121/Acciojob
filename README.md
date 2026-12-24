@@ -16,17 +16,21 @@ A full-stack, real-time cricket platform built with **React + Vite + TypeScript 
 
 ## Screenshots (Captured from Live Running App)
 
-| Centre Command Center (Desktop) | Interactive 3D Stadium (WebGL) |
+| Centre Command Center (Particle Scatter Hero) | Interactive 3D Stadium (WebGL) |
 |---|---|
-| ![Centre Command Center](docs/screenshots/centre-desktop.png) | ![Interactive 3D Stadium](docs/screenshots/stadium-3d-desktop.png) |
+| ![Centre Command Center](docs/screenshots/fx-particles-hero.png) | ![Interactive 3D Stadium](docs/screenshots/stadium-3d-desktop.png) |
 
-| What-If Lab v2.0 — 1,000×2 Paired Simulations | Stream Observability & Live WS Replay Proof |
+| Blueprint Pitch CAD (Live Arena) | 3D Spiral Highlights Gallery |
 |---|---|
-| ![What-If Lab v2.0 Results](docs/screenshots/whatif-results-desktop.png) | ![Stream Observability](docs/screenshots/observability-desktop.png) |
+| ![Blueprint Pitch CAD](docs/screenshots/fx-blueprint-pitch.png) | ![3D Spiral Highlights](docs/screenshots/fx-spiral-highlights.png) |
 
-| Mobile Centre (360×800) | Mobile What-If Lab v2.0 (360×800) |
+| What-If Lab v2.0 — 1,000×2 Paired Simulations | 3D Exploded Branching Timeline |
 |---|---|
-| ![Mobile Centre](docs/screenshots/centre-mobile.png) | ![Mobile What-If Lab](docs/screenshots/whatif-mobile.png) |
+| ![What-If Lab v2.0 Results](docs/screenshots/whatif-results-desktop.png) | ![3D Exploded Timeline](docs/screenshots/fx-exploded-timeline.png) |
+
+| Stream Observability & Live WS Replay Proof | Mobile Centre & What-If (360×800) |
+|---|---|
+| ![Stream Observability](docs/screenshots/observability-desktop.png) | ![Mobile What-If Lab](docs/screenshots/whatif-mobile.png) |
 
 ## Quick Start (Local)
 

@@ -1,7 +1,9 @@
-import { useMemo, useRef } from 'react';
+import { lazy, Suspense, useMemo, useRef } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { useStadiumPageMotion, useGsapAmbientGlow } from '../hooks/useStadiumMotion';
+
+const LazyParticleScatterHero = lazy(() => import('../components/three/ParticleScatterHero'));
 import {
   Activity,
   ArrowRight,
@@ -28,6 +30,7 @@ import { RechartsMomentumChart } from '../components/RechartsAnalytics';
 export function LandingPage() {
   const prefersReduced = useReducedMotion();
   const pageRef = useRef<HTMLDivElement | null>(null);
+  const heroSectionRef = useRef<HTMLElement | null>(null);
   const ambientOrbRef = useRef<HTMLDivElement | null>(null);
   const {
     match,
@@ -115,16 +118,20 @@ export function LandingPage() {
 
   return (
     <div ref={pageRef} className="space-y-6">
-      {/* Premium Broadcast Command Center Hero (GSAP animated) */}
+      {/* Premium Broadcast Command Center Hero (GSAP + lazy Three.js Particle Scatter) */}
       <section
+        ref={heroSectionRef}
         className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-stadium-900/90 via-stadium-950/95 to-emerald-950/35 px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-7 stadium-grid shadow-2xl"
       >
+        <Suspense fallback={null}>
+          <LazyParticleScatterHero hostRef={heroSectionRef} />
+        </Suspense>
         {/* Subtle floodlight top edge & ambient glow */}
         <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-emerald-400/85 to-cyan-400/75" />
         <div ref={ambientOrbRef} className="pointer-events-none hidden sm:block absolute -right-24 -top-24 h-60 w-60 rounded-full bg-emerald-500/14 blur-3xl opacity-60" />
         <div className="pointer-events-none hidden sm:block absolute -left-24 -bottom-24 h-52 w-52 rounded-full bg-cyan-500/8 blur-3xl" />
 
-        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="relative z-20 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-2.5 max-w-3xl min-w-0">
             <div data-gsap="hero" className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[10px] font-semibold uppercase tracking-[0.14em]">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-0.5 text-emerald-300">
