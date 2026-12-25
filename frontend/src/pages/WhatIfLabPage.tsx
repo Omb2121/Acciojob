@@ -1,5 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { toPng } from 'html-to-image';
 import { gsap, useGSAP } from '../lib/gsap';
 import { useStadiumPageMotion } from '../hooks/useStadiumMotion';
 
@@ -13,8 +15,10 @@ import {
   ChevronDown,
   Copy,
   Dices,
+  Download,
   FlaskConical,
   GitBranch,
+  Link2,
   Loader2,
   Lock,
   Play,
@@ -25,6 +29,12 @@ import {
 } from 'lucide-react';
 import { useMatch } from '../context/MatchContext';
 import { apiRequest } from '../lib/api';
+import {
+  buildWhatIfShareUrl,
+  getWhatIfPngFilename,
+  parseWhatIfShareParams,
+} from '../lib/whatIfShare';
+import { WhatIfShareCard } from '../components/WhatIfShareCard';
 import { BranchingTimeline } from '../components/BranchingTimeline';
 import { DistributionChart } from '../components/DistributionChart';
 import { ProjectionComparisonChart } from '../components/ProjectionComparisonChart';
@@ -125,6 +135,9 @@ function ballBadgeClass(eventType: string) {
 export function WhatIfLabPage() {
   const pageRef = useRef<HTMLDivElement | null>(null);
   const resultDeckRef = useRef<HTMLDivElement | null>(null);
+  const shareCardRef = useRef<HTMLDivElement | null>(null);
+  const shareLoadedRef = useRef<string>('');
+  const [searchParams] = useSearchParams();
   const { matchId, match, balls } = useMatch();
   const [mode, setMode] = useState<'ball-fork' | 'scenario'>('ball-fork');
   useStadiumPageMotion(pageRef, []);
@@ -152,7 +165,105 @@ export function WhatIfLabPage() {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<WhatIfResponse | null>(null);
   const [copiedSeed, setCopiedSeed] = useState(false);
+  const [copiedShareLink, setCopiedShareLink] = useState(false);
+  const [exportingPng, setExportingPng] = useState(false);
+  const [shareToast, setShareToast] = useState<{ ok: boolean; text: string } | null>(null);
   const [runCounter, setRunCounter] = useState(0);
+
+  // Auto-reconstruct and recompute shared What-If simulation from URL parameters (public read-only endpoint)
+  useEffect(() => {
+    const rawKey = searchParams.toString();
+    if (!rawKey || shareLoadedRef.current === rawKey) return;
+
+    const hasAnyShareKey =
+      searchParams.has('ballSeq') ||
+      searchParams.has('replacementEvent') ||
+      searchParams.has('seed');
+    if (!hasAnyShareKey) return;
+
+    shareLoadedRef.current = rawKey;
+    const parsed = parseWhatIfShareParams(searchParams);
+    if (!parsed) {
+      setError('Invalid share link parameters. Please check ballSeq, replacementEvent, seed, and simulations.');
+      return;
+    }
+
+    setMode('ball-fork');
+    setSelectedSeq(parsed.ballSeq);
+    setReplacementEvent(parsed.replacementEvent);
+    setSeedInput(String(parsed.seed));
+    setError(null);
+    setRunning(true);
+
+    const qs = new URLSearchParams({
+      ballSeq: String(parsed.ballSeq),
+      replacementEvent: parsed.replacementEvent,
+      seed: String(parsed.seed),
+      simulations: String(parsed.simulations),
+      simulationVersion: parsed.simulationVersion,
+    });
+
+    apiRequest<WhatIfResponse>(`/api/matches/${encodeURIComponent(parsed.matchId)}/what-if/shared?${qs.toString()}`)
+      .then((data) => {
+        setResult(data);
+        setRunCounter((c) => c + 1);
+        setShareToast({
+          ok: true,
+          text: `Loaded reproducible shared simulation (seq #${parsed.ballSeq}, seed #${parsed.seed}, ${parsed.simulationVersion}).`,
+        });
+        window.setTimeout(() => {
+          document.getElementById('whatif-step-4')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 180);
+      })
+      .catch((err) => {
+        setError(err instanceof Error ? err.message : 'Unable to reproduce shared simulation link.');
+      })
+      .finally(() => {
+        setRunning(false);
+      });
+  }, [searchParams]);
+
+  async function handleCopyShareLink() {
+    if (!result) return;
+    const url = buildWhatIfShareUrl(result);
+    if (!url) {
+      setShareToast({ ok: false, text: 'Run a Ball-Fork simulation to generate a shareable reproducible link.' });
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedShareLink(true);
+      setShareToast({ ok: true, text: 'Shareable What-If link copied! Anyone opening it reproduces the exact result.' });
+      window.setTimeout(() => setCopiedShareLink(false), 2200);
+    } catch {
+      setShareToast({ ok: false, text: 'Clipboard access blocked. Copy the URL directly from your address bar.' });
+    }
+  }
+
+  async function handleDownloadPng() {
+    if (!result || !shareCardRef.current) return;
+    setExportingPng(true);
+    setShareToast(null);
+    try {
+      const dataUrl = await toPng(shareCardRef.current, {
+        width: 1200,
+        height: 630,
+        pixelRatio: 1,
+        cacheBust: true,
+      });
+      const link = document.createElement('a');
+      link.download = getWhatIfPngFilename(result);
+      link.href = dataUrl;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setShareToast({ ok: true, text: `Downloaded 1200×630 share card (${link.download}).` });
+    } catch {
+      setShareToast({ ok: false, text: 'Could not export PNG share card in this browser. Please try again.' });
+    } finally {
+      setExportingPng(false);
+    }
+  }
 
   useEffect(() => {
     if (!running) {
@@ -774,10 +885,34 @@ export function WhatIfLabPage() {
                 Step 4 — Actual vs Alternative ({result.parameters.iterations.toLocaleString()} × 2 verified Monte Carlo trials)
               </div>
               {result.reproducibility && (
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="stat-mono text-[11px] text-slate-200">
-                    Seed <strong className="text-cyan-300">#{result.reproducibility.seed}</strong> · persisted: false
+                    Seed <strong className="text-cyan-300">#{result.reproducibility.seed}</strong>
+                    {result.simulationVersion ? <> · <strong className="text-emerald-300">{result.simulationVersion}</strong></> : null}
+                    {' '}· persisted: false
                   </span>
+                  {result.shared && (
+                    <span className="rounded-md border border-cyan-400/40 bg-cyan-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-cyan-200">
+                      Shared View
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleCopyShareLink}
+                    className="inline-flex min-h-[38px] sm:min-h-[32px] items-center gap-1.5 rounded-lg border border-emerald-400/50 bg-emerald-500/20 px-3 py-1 text-[11px] font-bold text-emerald-100 transition hover:bg-emerald-500/30"
+                  >
+                    {copiedShareLink ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Link2 className="h-3.5 w-3.5" />}
+                    {copiedShareLink ? 'Link Copied!' : 'Copy Share Link'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={exportingPng}
+                    onClick={handleDownloadPng}
+                    className="inline-flex min-h-[38px] sm:min-h-[32px] items-center gap-1.5 rounded-lg border border-cyan-400/50 bg-cyan-500/20 px-3 py-1 text-[11px] font-bold text-cyan-100 transition hover:bg-cyan-500/30 disabled:opacity-50"
+                  >
+                    {exportingPng ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+                    {exportingPng ? 'Rendering PNG...' : 'Download PNG'}
+                  </button>
                   <button
                     type="button"
                     onClick={async () => {
@@ -787,6 +922,7 @@ export function WhatIfLabPage() {
                         replacementEvent: result.parameters.replacementEvent,
                         iterations: result.parameters.iterations,
                         seed: result.reproducibility?.seed,
+                        simulationVersion: result.simulationVersion,
                       });
                       try {
                         await navigator.clipboard.writeText(spec);
@@ -796,7 +932,7 @@ export function WhatIfLabPage() {
                         // ignore clipboard errors
                       }
                     }}
-                    className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-stadium-950/70 px-2.5 py-1 text-[10px] font-semibold text-slate-200 hover:border-emerald-400/40"
+                    className="inline-flex min-h-[38px] sm:min-h-[32px] items-center gap-1 rounded-lg border border-white/15 bg-stadium-950/70 px-2.5 py-1 text-[10px] font-semibold text-slate-200 hover:border-emerald-400/40"
                   >
                     {copiedSeed ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
                     {copiedSeed ? 'Copied' : 'Copy Seed'}
@@ -804,6 +940,26 @@ export function WhatIfLabPage() {
                 </div>
               )}
             </div>
+
+            {shareToast && (
+              <div
+                role="status"
+                className={`flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-xs ${
+                  shareToast.ok
+                    ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-100'
+                    : 'border-rose-400/40 bg-rose-500/15 text-rose-100'
+                }`}
+              >
+                <span>{shareToast.text}</span>
+                <button
+                  type="button"
+                  onClick={() => setShareToast(null)}
+                  className="text-[11px] font-semibold underline opacity-80 hover:opacity-100"
+                >
+                  Dismiss
+                </button>
+              </div>
+            )}
 
             {/* Split-Screen Actual vs Hypothetical Comparison */}
             <div data-gsap="sim-card" className="grid gap-4 md:grid-cols-2">
@@ -1015,6 +1171,14 @@ export function WhatIfLabPage() {
               <span>Source seq: <strong className="text-cyan-300">#{result.actualSnapshot.sourceMatchSeq}</strong></span>
             </div>
           </section>
+
+          {/* Off-screen 1200x630 share card captured by html-to-image on Download PNG */}
+          <div
+            aria-hidden="true"
+            style={{ position: 'fixed', left: '-9999px', top: 0, pointerEvents: 'none', zIndex: -1 }}
+          >
+            <WhatIfShareCard ref={shareCardRef} result={result} />
+          </div>
         </div>
       )}
     </div>

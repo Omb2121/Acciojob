@@ -446,7 +446,18 @@ export interface WhatIfResponse {
   reproducibility?: {
     seed: number;
     iterations: number;
+    simulationVersion?: string;
     commonRandomNumbers: boolean;
+  };
+  simulationVersion?: string;
+  shared?: boolean;
+  shareParams?: {
+    matchId: string;
+    ballSeq: number;
+    replacementEvent: string;
+    seed: number;
+    simulations: number;
+    simulationVersion: string;
   };
   actualSnapshot: {
     innings: number;

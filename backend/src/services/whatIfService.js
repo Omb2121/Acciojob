@@ -6,6 +6,9 @@ import {
   normalizeForcedOutcome,
 } from './cricketEngine.js';
 
+export const WHAT_IF_SIMULATION_VERSION = 'v2.0.0';
+export const SUPPORTED_SIMULATION_VERSIONS = [WHAT_IF_SIMULATION_VERSION];
+
 function mulberry32(seed) {
   let a = seed >>> 0;
   return function next() {
@@ -433,8 +436,10 @@ export function runBallForkWhatIf(matchSnapshot, storedBalls, params = {}) {
     reproducibility: {
       seed,
       iterations,
+      simulationVersion: WHAT_IF_SIMULATION_VERSION,
       commonRandomNumbers: true,
     },
+    simulationVersion: WHAT_IF_SIMULATION_VERSION,
     actualSnapshot: {
       innings: inningsNum,
       battingTeam: innBefore.battingTeam,
@@ -646,8 +651,10 @@ export function runWhatIfSimulation(matchSnapshot, params = {}) {
     reproducibility: {
       seed: baseSeed,
       iterations,
+      simulationVersion: WHAT_IF_SIMULATION_VERSION,
       commonRandomNumbers: true,
     },
+    simulationVersion: WHAT_IF_SIMULATION_VERSION,
     actualSnapshot: {
       innings: inn.number,
       battingTeam: inn.battingTeam,
