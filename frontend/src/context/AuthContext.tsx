@@ -8,6 +8,7 @@ interface AuthContextValue {
   loading: boolean;
   login: (email: string, password: string) => Promise<User>;
   signup: (payload: { username: string; email: string; password: string; favoriteTeam?: string }) => Promise<User>;
+  setSession: (token: string, user: User) => void;
   logout: () => void;
   refreshUser: () => Promise<void>;
 }
@@ -66,6 +67,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return data.user;
   }, []);
 
+  const setSession = useCallback((nextToken: string, nextUser: User) => {
+    setStoredToken(nextToken);
+    setToken(nextToken);
+    setUser(nextUser);
+  }, []);
+
   const logout = useCallback(() => {
     setStoredToken(null);
     setToken(null);
@@ -73,7 +80,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, signup, logout, refreshUser }}>
+    <AuthContext.Provider value={{ user, token, loading, login, signup, setSession, logout, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );

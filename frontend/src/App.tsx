@@ -12,6 +12,9 @@ import { LandingPage } from './pages/LandingPage';
 
 // Route-level code splitting for fast initial stadium load
 const AuthPage = lazy(() => import('./pages/AuthPage').then((m) => ({ default: m.AuthPage })));
+const ApproveLoginPage = lazy(() =>
+  import('./pages/ApproveLoginPage').then((m) => ({ default: m.ApproveLoginPage }))
+);
 const LiveMatchPage = lazy(() => import('./pages/LiveMatchPage').then((m) => ({ default: m.LiveMatchPage })));
 const PredictionsPage = lazy(() => import('./pages/PredictionsPage').then((m) => ({ default: m.PredictionsPage })));
 const ChatPage = lazy(() => import('./pages/ChatPage').then((m) => ({ default: m.ChatPage })));
@@ -33,6 +36,7 @@ function AppRoutes() {
         <Route path="/" element={<CinematicHomePage />} />
         <Route path="/centre" element={<Layout><LandingPage /></Layout>} />
         <Route path="/auth" element={<Layout><AuthPage /></Layout>} />
+        <Route path="/auth/approve" element={<ApproveLoginPage />} />
         <Route path="/live" element={<Layout><LiveMatchPage /></Layout>} />
         <Route path="/predictions" element={<Layout><PredictionsPage /></Layout>} />
         <Route path="/chat" element={<Layout><ChatPage /></Layout>} />
