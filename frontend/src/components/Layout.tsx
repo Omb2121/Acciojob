@@ -23,7 +23,7 @@ import { ConnectionBadge, ReconnectBanner } from './StatusStates';
 import { AnimatedNumber, LiveBeacon } from './BroadcastMotion';
 
 const NAV_ITEMS = [
-  { to: '/', label: 'Centre', icon: Home, end: true },
+  { to: '/centre', label: 'Centre', icon: Home, end: true },
   { to: '/live', label: 'Live', icon: Activity },
   { to: '/predictions', label: 'Predict', icon: Trophy },
   { to: '/chat', label: 'Chat', icon: MessageSquare },
@@ -34,7 +34,7 @@ const NAV_ITEMS = [
 
 // Mobile bottom bar: exact 5 core items + More menu containing What-If, Stream & Admin
 const MOBILE_PRIMARY = [
-  { to: '/', label: 'Centre', icon: Home, end: true },
+  { to: '/centre', label: 'Centre', icon: Home, end: true },
   { to: '/live', label: 'Live', icon: Activity },
   { to: '/predictions', label: 'Predict', icon: Trophy },
   { to: '/chat', label: 'Chat', icon: MessageSquare },

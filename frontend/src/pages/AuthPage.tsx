@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Database, Eye, EyeOff, Loader2, Lock, Mail, ShieldCheck, User as UserIcon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { apiRequest } from '../lib/api';
@@ -18,6 +18,9 @@ export function AuthPage() {
 
   const { login, signup } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const rawNext = searchParams.get('next') || '';
+  const safeNext = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '';
 
   useEffect(() => {
     let active = true;
@@ -42,7 +45,11 @@ export function AuthPage() {
         mode === 'login'
           ? await login(email.trim(), password)
           : await signup({ username: username.trim(), email: email.trim(), password, favoriteTeam });
-      navigate(user.role === 'admin' ? '/admin' : '/live');
+      if (user.role === 'admin' && !safeNext) {
+        navigate('/admin');
+      } else {
+        navigate(safeNext || '/live');
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Authentication failed');
     } finally {

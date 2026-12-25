@@ -6,6 +6,7 @@ import { MatchProvider } from './context/MatchContext';
 import { Layout } from './components/Layout';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { LoadingState } from './components/StatusStates';
+import { CinematicHomePage } from './pages/CinematicHomePage';
 import { LandingPage } from './pages/LandingPage';
 
 // Route-level code splitting for fast initial stadium load
@@ -28,20 +29,23 @@ function AppRoutes() {
   return (
     <Suspense fallback={<LoadingState label="Loading stadium module..." />}>
       <Routes>
-        <Route path="/" element={<LandingPage />} />
-        <Route path="/auth" element={<AuthPage />} />
-        <Route path="/live" element={<LiveMatchPage />} />
-        <Route path="/predictions" element={<PredictionsPage />} />
-        <Route path="/chat" element={<ChatPage />} />
-        <Route path="/ask" element={<AskPage />} />
-        <Route path="/what-if" element={<WhatIfLabPage />} />
-        <Route path="/stream" element={<StreamObservabilityPage />} />
+        <Route path="/" element={<CinematicHomePage />} />
+        <Route path="/centre" element={<Layout><LandingPage /></Layout>} />
+        <Route path="/auth" element={<Layout><AuthPage /></Layout>} />
+        <Route path="/live" element={<Layout><LiveMatchPage /></Layout>} />
+        <Route path="/predictions" element={<Layout><PredictionsPage /></Layout>} />
+        <Route path="/chat" element={<Layout><ChatPage /></Layout>} />
+        <Route path="/ask" element={<Layout><AskPage /></Layout>} />
+        <Route path="/what-if" element={<Layout><WhatIfLabPage /></Layout>} />
+        <Route path="/stream" element={<Layout><StreamObservabilityPage /></Layout>} />
         <Route
           path="/admin"
           element={
-            <ProtectedRoute requiredRole="admin">
-              <AdminDashboardPage />
-            </ProtectedRoute>
+            <Layout>
+              <ProtectedRoute requiredRole="admin">
+                <AdminDashboardPage />
+              </ProtectedRoute>
+            </Layout>
           }
         />
         <Route path="*" element={<Navigate to="/" replace />} />
@@ -56,9 +60,7 @@ export default function App() {
       <BrowserRouter>
         <AuthProvider>
           <MatchProvider matchId="demo">
-            <Layout>
-              <AppRoutes />
-            </Layout>
+            <AppRoutes />
           </MatchProvider>
         </AuthProvider>
       </BrowserRouter>
