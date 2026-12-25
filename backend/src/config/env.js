@@ -14,7 +14,8 @@ function toInt(val, fallback) {
 
 function toBool(val, fallback = false) {
   if (val === undefined || val === null || val === '') return fallback;
-  return String(val).toLowerCase() === 'true' || val === '1';
+  const normalized = String(val).trim().replace(/^["']|["']$/g, '').toLowerCase();
+  return normalized === 'true' || normalized === '1' || normalized === 'yes';
 }
 
 export function getEnv() {
@@ -41,7 +42,7 @@ export function getEnv() {
     demoBallIntervalMs: Math.min(3000, Math.max(500, toInt(process.env.DEMO_BALL_INTERVAL_MS, 2800))),
     demoSimulatorEnabled: toBool(process.env.DEMO_SIMULATOR_ENABLED, true),
     geminiApiKey: process.env.GEMINI_API_KEY || '',
-    geminiModelFast: process.env.GEMINI_MODEL_FAST || 'gemini-3.5-flash-lite',
-    geminiModelReasoning: process.env.GEMINI_MODEL_REASONING || 'gemini-4-hydrogen',
+    geminiModelFast: process.env.GEMINI_MODEL_FAST || 'gemini-3.1-flash-lite',
+    geminiModelReasoning: process.env.GEMINI_MODEL_REASONING || 'gemini-3.1-flash-lite',
   };
 }
