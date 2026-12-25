@@ -165,8 +165,17 @@ export class CricketWsClient {
       this.reconnectTimer = null;
     }
     if (this.ws) {
-      this.ws.close();
+      const socket = this.ws;
       this.ws = null;
+      if (socket.readyState === WebSocket.CONNECTING) {
+        // Avoid browser console error during React StrictMode double-mount cleanup
+        socket.onmessage = null;
+        socket.onerror = null;
+        socket.onclose = null;
+        socket.onopen = () => socket.close();
+      } else if (socket.readyState === WebSocket.OPEN) {
+        socket.close();
+      }
     }
   }
 }

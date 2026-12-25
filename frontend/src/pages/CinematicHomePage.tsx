@@ -668,7 +668,7 @@ export function CinematicHomePage() {
                         <img
                           src={feat.image}
                           alt="Night cricket stadium aerial view"
-                          loading="lazy"
+                          loading="eager"
                           decoding="async"
                           className="h-full w-full object-cover opacity-80 transition-transform duration-700 group-hover:scale-105"
                         />
