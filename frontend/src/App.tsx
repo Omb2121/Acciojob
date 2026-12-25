@@ -6,6 +6,7 @@ import { MatchProvider } from './context/MatchContext';
 import { Layout } from './components/Layout';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { LoadingState } from './components/StatusStates';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { CinematicHomePage } from './pages/CinematicHomePage';
 import { LandingPage } from './pages/LandingPage';
 
@@ -60,7 +61,9 @@ export default function App() {
       <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <AuthProvider>
           <MatchProvider matchId="demo">
-            <AppRoutes />
+            <ErrorBoundary>
+              <AppRoutes />
+            </ErrorBoundary>
           </MatchProvider>
         </AuthProvider>
       </BrowserRouter>
