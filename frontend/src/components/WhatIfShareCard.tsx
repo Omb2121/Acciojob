@@ -1,14 +1,16 @@
 import { forwardRef } from 'react';
-import { Zap } from 'lucide-react';
 import type { WhatIfResponse } from '../types';
 
 /**
- * Deterministic 1200x630 broadcast share card rendered off-screen and exported via html-to-image.
- * Uses pure HTML + inline SVG bars so fonts, layout, and chart labels rasterize crisply with zero canvas taint.
+ * Broadcast-grade 1200x630 share card captured to crisp 2x PNG via html-to-image.
+ * Uses explicit inline styles + pure inline SVG for rock-solid alignment, zero clipping,
+ * and guaranteed cross-browser rasterization matching every real simulation figure.
  */
 export const WhatIfShareCard = forwardRef<HTMLDivElement, { result: WhatIfResponse }>(
   function WhatIfShareCard({ result }, ref) {
     const f = result.forkedBall;
+    const p = result.parameters;
+    const snap = result.actualSnapshot;
     const actualHist = result.actualHistogram || [];
     const hypoHist = result.hypotheticalHistogram || result.histogram || [];
     const maxCount = Math.max(
@@ -17,10 +19,35 @@ export const WhatIfShareCard = forwardRef<HTMLDivElement, { result: WhatIfRespon
       ...hypoHist.map((b) => b.count)
     );
     const barCount = Math.max(actualHist.length, hypoHist.length, 1);
+
     const delta = result.deltaVsBaseline.medianRuns;
-    const deltaStr = `${delta >= 0 ? '+' : ''}${delta} runs`;
+    const deltaStr = `${delta >= 0 ? '+' : ''}${delta.toFixed(1)} runs`;
+    const isPositive = delta >= 0;
     const version = result.simulationVersion || result.reproducibility?.simulationVersion || 'v2.0.0';
     const seed = result.reproducibility?.seed ?? 'N/A';
+
+    const userSituationChips: string[] = f
+      ? [
+          `Changed Ball #${f.seq} (Ov ${f.overDisplay})`,
+          `${f.actualEventType.toUpperCase()} (+${f.actualTotalRuns}) → ${f.hypotheticalEventType.toUpperCase()} (+${f.hypotheticalTotalRuns})`,
+          `${f.batter} vs ${f.bowler}`,
+        ]
+      : [
+          `Scenario: ${result.scenarioLabel}`,
+          p.aggressiveness !== undefined ? `Aggression ${p.aggressiveness}×` : '',
+          p.wicketRisk !== undefined ? `Wkt Risk ${p.wicketRisk}×` : '',
+          p.boundaryBoost !== undefined ? `Boundaries ${p.boundaryBoost}×` : '',
+          p.pitchCondition ? `Pitch: ${p.pitchCondition}` : '',
+          p.bowlingPlan ? `Bowling: ${p.bowlingPlan}` : '',
+          p.extraWickets ? `+${p.extraWickets} Wkts` : '',
+          p.runsDelta ? `${p.runsDelta > 0 ? '+' : ''}${p.runsDelta} Runs` : '',
+          p.remainingOvers ? `${p.remainingOvers} Ov Left` : '',
+        ].filter(Boolean);
+
+    const insightExcerpt = String(result.aiExplanation || '')
+      .replace(/^\[Hypothetical[^\]]*\]\s*/i, '')
+      .trim()
+      .slice(0, 175);
 
     return (
       <div
@@ -28,13 +55,21 @@ export const WhatIfShareCard = forwardRef<HTMLDivElement, { result: WhatIfRespon
         style={{
           width: '1200px',
           height: '630px',
-          background:
-            'radial-gradient(ellipse 65% 55% at 88% 12%, rgba(16,185,129,0.22), transparent 60%), radial-gradient(ellipse 55% 45% at 10% 90%, rgba(34,211,238,0.16), transparent 60%), linear-gradient(135deg, #040812 0%, #071326 55%, #051c1d 100%)',
-          fontFamily: "'Inter', 'Space Grotesk', system-ui, sans-serif",
+          boxSizing: 'border-box',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-between',
+          padding: '34px 40px 28px',
+          position: 'relative',
+          overflow: 'hidden',
+          color: '#f1f5f9',
+          backgroundColor: '#040812',
+          backgroundImage:
+            'radial-gradient(ellipse 60% 55% at 88% 8%, rgba(16,185,129,0.24), transparent 62%), radial-gradient(ellipse 52% 48% at 8% 92%, rgba(34,211,238,0.18), transparent 62%), linear-gradient(135deg, #040812 0%, #071326 54%, #051d1e 100%)',
+          fontFamily: "'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif",
         }}
-        className="relative flex flex-col justify-between overflow-hidden p-10 text-slate-100"
       >
-        {/* Top Accent Edge */}
+        {/* Top gradient bar */}
         <div
           style={{
             position: 'absolute',
@@ -42,136 +77,258 @@ export const WhatIfShareCard = forwardRef<HTMLDivElement, { result: WhatIfRespon
             left: 0,
             right: 0,
             height: '5px',
-            background: 'linear-gradient(90deg, #34d399 0%, #22d3ee 60%, #fbbf24 100%)',
+            background: 'linear-gradient(90deg, #34d399 0%, #22d3ee 58%, #fbbf24 100%)',
           }}
         />
 
-        {/* Header: Brand + Hypothetical Disclaimer Pill */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3.5">
+        {/* ROW 1 — BRANDING & DISCLAIMER */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '20px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
             <div
               style={{
-                background: 'linear-gradient(135deg, #34d399, #22d3ee)',
-                boxShadow: '0 0 28px rgba(16,185,129,0.55)',
+                width: '48px',
+                height: '48px',
+                borderRadius: '14px',
+                background: 'linear-gradient(135deg, #34d399 0%, #14b8a6 55%, #22d3ee 100%)',
+                boxShadow: '0 0 26px rgba(16,185,129,0.45)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
               }}
-              className="flex h-12 w-12 items-center justify-center rounded-2xl text-[#040812]"
             >
-              <Zap className="h-7 w-7 fill-current" />
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="#040812">
+                <path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z" />
+              </svg>
             </div>
             <div>
-              <div className="text-2xl font-extrabold tracking-tight text-white">
-                KRIK<span className="text-emerald-400">BUZZ</span>{' '}
-                <span className="text-cyan-300">LIVE</span>
+              <div style={{ fontSize: '24px', fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.1, color: '#ffffff' }}>
+                KRIK<span style={{ color: '#34d399' }}>BUZZ</span>{' '}
+                <span style={{ color: '#67e8f9', fontSize: '18px', fontWeight: 700, letterSpacing: '0.12em' }}>LIVE</span>
               </div>
-              <div className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">
-                What-If Monte Carlo Lab • Reproducible Share Card
+              <div style={{ fontSize: '11px', fontWeight: 600, letterSpacing: '0.2em', textTransform: 'uppercase', color: '#94a3b8', marginTop: '3px' }}>
+                What-If Lab • {snap.battingTeam} vs {snap.bowlingTeam} • Match {result.matchId}
               </div>
             </div>
           </div>
 
           <div
             style={{
-              border: '1.5px solid rgba(251,191,36,0.65)',
-              backgroundColor: 'rgba(120,53,15,0.38)',
+              border: '1.5px solid rgba(251,191,36,0.7)',
+              backgroundColor: 'rgba(120,53,15,0.4)',
+              borderRadius: '999px',
+              padding: '8px 18px',
+              fontSize: '11px',
+              fontWeight: 800,
+              letterSpacing: '0.14em',
+              textTransform: 'uppercase',
+              color: '#fde68a',
+              whiteSpace: 'nowrap',
             }}
-            className="rounded-full px-5 py-2 text-xs font-extrabold uppercase tracking-[0.16em] text-amber-200"
           >
             HYPOTHETICAL SIMULATION — NOT A REAL PREDICTION
           </div>
         </div>
 
-        {/* Main Content Grid */}
-        <div className="grid grid-cols-12 items-stretch gap-7 my-auto pt-4">
-          {/* Left: Delivery & Median Projections */}
-          <div className="col-span-6 flex flex-col justify-between gap-4">
+        {/* ROW 2 — USER-ENTERED HYPOTHETICAL SITUATION BANNER */}
+        <div
+          style={{
+            border: '1px solid rgba(52,211,153,0.38)',
+            backgroundColor: 'rgba(4,12,24,0.72)',
+            borderRadius: '16px',
+            padding: '14px 20px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '16px',
+          }}
+        >
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.18em', textTransform: 'uppercase', color: '#6ee7b7', marginBottom: '6px' }}>
+              Hypothetical Situation Tested
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
+              {userSituationChips.map((chip, idx) => (
+                <span
+                  key={idx}
+                  style={{
+                    fontSize: '13px',
+                    fontWeight: 700,
+                    color: idx === 1 && f ? '#a7f3d0' : '#f8fafc',
+                    backgroundColor: idx === 1 && f ? 'rgba(16,185,129,0.22)' : 'rgba(255,255,255,0.08)',
+                    border: idx === 1 && f ? '1px solid rgba(52,211,153,0.55)' : '1px solid rgba(255,255,255,0.14)',
+                    borderRadius: '8px',
+                    padding: '4px 10px',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {chip}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div
+            style={{
+              textAlign: 'right',
+              borderLeft: '1px solid rgba(255,255,255,0.12)',
+              paddingLeft: '18px',
+              flexShrink: 0,
+            }}
+          >
+            <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.16em', textTransform: 'uppercase', color: '#94a3b8' }}>
+              Median Shift
+            </div>
             <div
-              style={{ border: '1px solid rgba(255,255,255,0.12)', backgroundColor: 'rgba(4,8,18,0.62)' }}
-              className="rounded-2xl p-5"
+              style={{
+                fontSize: '26px',
+                fontWeight: 800,
+                fontFamily: "'JetBrains Mono', ui-monospace, monospace",
+                color: isPositive ? '#34d399' : '#fb7185',
+                lineHeight: 1.15,
+              }}
             >
-              <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">
-                {f ? `Forked Delivery • Match ${result.matchId} • Seq #${f.seq}` : `Scenario • Match ${result.matchId}`}
+              {deltaStr}
+            </div>
+          </div>
+        </div>
+
+        {/* ROW 3 — TWO-COLUMN METRICS + SVG DISTRIBUTION CHART */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.08fr', gap: '20px', flex: 1, minHeight: 0, padding: '16px 0' }}>
+          {/* Left: Actual vs Hypothetical + Stats + AI Insight */}
+          <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '12px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+              {/* Actual Branch Card */}
+              <div
+                style={{
+                  border: '1px solid rgba(34,211,238,0.48)',
+                  backgroundColor: 'rgba(8,47,73,0.36)',
+                  borderRadius: '16px',
+                  padding: '16px 18px',
+                }}
+              >
+                <div style={{ fontSize: '10px', fontWeight: 800, letterSpacing: '0.16em', textTransform: 'uppercase', color: '#67e8f9' }}>
+                  Actual Branch
+                </div>
+                <div style={{ fontSize: '46px', fontWeight: 800, fontFamily: "'JetBrains Mono', ui-monospace, monospace", color: '#ffffff', lineHeight: 1.1, marginTop: '4px' }}>
+                  {result.baselineSummary.median}
+                </div>
+                <div style={{ fontSize: '11px', color: '#cbd5e1', marginTop: '4px' }}>
+                  median projected total
+                </div>
+                <div style={{ fontSize: '11px', fontFamily: "'JetBrains Mono', ui-monospace, monospace", color: '#a5f3fc', marginTop: '8px', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '8px' }}>
+                  Range: {result.baselineSummary.p10}–{result.baselineSummary.p90} · Mean {result.baselineSummary.mean}
+                </div>
               </div>
-              {f ? (
-                <>
-                  <div className="mt-2 text-2xl font-bold text-white">
-                    Ov {f.overDisplay} — {f.batter}{' '}
-                    <span className="text-base font-medium text-slate-400">vs {f.bowler}</span>
-                  </div>
-                  <div className="mt-4 flex items-center gap-3 text-sm font-bold uppercase">
-                    <span className="rounded-xl border border-cyan-400/50 bg-cyan-500/20 px-3.5 py-1.5 text-cyan-200">
-                      Actual: {f.actualEventType} (+{f.actualTotalRuns})
-                    </span>
-                    <span className="text-slate-400">→</span>
-                    <span className="rounded-xl border border-emerald-400/60 bg-emerald-500/20 px-3.5 py-1.5 text-emerald-200">
-                      What-If: {f.hypotheticalEventType} (+{f.hypotheticalTotalRuns})
-                    </span>
-                  </div>
-                </>
-              ) : (
-                <div className="mt-2 text-2xl font-bold text-white">{result.scenarioLabel}</div>
-              )}
+
+              {/* Hypothetical Branch Card */}
+              <div
+                style={{
+                  border: '1.5px solid rgba(52,211,153,0.62)',
+                  backgroundColor: 'rgba(6,78,59,0.4)',
+                  borderRadius: '16px',
+                  padding: '16px 18px',
+                }}
+              >
+                <div style={{ fontSize: '10px', fontWeight: 800, letterSpacing: '0.16em', textTransform: 'uppercase', color: '#6ee7b7' }}>
+                  Hypothetical Branch
+                </div>
+                <div style={{ fontSize: '46px', fontWeight: 800, fontFamily: "'JetBrains Mono', ui-monospace, monospace", color: '#34d399', lineHeight: 1.1, marginTop: '4px' }}>
+                  {result.hypotheticalSummary.median}
+                </div>
+                <div style={{ fontSize: '11px', color: '#d1fae5', marginTop: '4px' }}>
+                  median projected total
+                </div>
+                <div style={{ fontSize: '11px', fontFamily: "'JetBrains Mono', ui-monospace, monospace", color: '#a7f3d0', marginTop: '8px', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '8px' }}>
+                  Range: {result.hypotheticalSummary.p10}–{result.hypotheticalSummary.p90} · Mean {result.hypotheticalSummary.mean}
+                </div>
+              </div>
             </div>
 
-            {/* Median Comparison Boxes */}
-            <div className="grid grid-cols-2 gap-4">
-              <div
-                style={{ border: '1px solid rgba(34,211,238,0.45)', backgroundColor: 'rgba(8,51,68,0.38)' }}
-                className="rounded-2xl p-5"
-              >
-                <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-cyan-300">
-                  Actual Median
-                </div>
-                <div className="mt-1 font-mono text-5xl font-extrabold text-white">
-                  {Math.round(result.baselineSummary.median)}
-                </div>
-                <div className="mt-1 font-mono text-xs text-cyan-200/80">
-                  P10–P90: {Math.round(result.baselineSummary.p10)}–{Math.round(result.baselineSummary.p90)}
+            {/* Compact Probability Row */}
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '1fr 1fr 1fr',
+                gap: '10px',
+              }}
+            >
+              <div style={{ border: '1px solid rgba(255,255,255,0.1)', backgroundColor: 'rgba(4,8,18,0.6)', borderRadius: '12px', padding: '10px 14px' }}>
+                <div style={{ fontSize: '9px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.14em', color: '#94a3b8' }}>Simulations</div>
+                <div style={{ fontSize: '16px', fontWeight: 800, fontFamily: "'JetBrains Mono', ui-monospace, monospace", color: '#ffffff', marginTop: '2px' }}>
+                  {p.iterations.toLocaleString()} × 2
                 </div>
               </div>
+              <div style={{ border: '1px solid rgba(255,255,255,0.1)', backgroundColor: 'rgba(4,8,18,0.6)', borderRadius: '12px', padding: '10px 14px' }}>
+                <div style={{ fontSize: '9px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.14em', color: '#94a3b8' }}>All-Out Prob</div>
+                <div style={{ fontSize: '16px', fontWeight: 800, fontFamily: "'JetBrains Mono', ui-monospace, monospace", color: '#fde68a', marginTop: '2px' }}>
+                  {result.baselineSummary.allOutProbability}% → {result.hypotheticalSummary.allOutProbability}%
+                </div>
+              </div>
+              <div style={{ border: '1px solid rgba(255,255,255,0.1)', backgroundColor: 'rgba(4,8,18,0.6)', borderRadius: '12px', padding: '10px 14px' }}>
+                <div style={{ fontSize: '9px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.14em', color: '#94a3b8' }}>
+                  {snap.target !== null ? 'Chase Prob' : 'Beat Actual'}
+                </div>
+                <div style={{ fontSize: '16px', fontWeight: 800, fontFamily: "'JetBrains Mono', ui-monospace, monospace", color: '#67e8f9', marginTop: '2px' }}>
+                  {snap.target !== null
+                    ? `${result.baselineSummary.targetReachProbability ?? 0}% → ${result.hypotheticalSummary.targetReachProbability ?? 0}%`
+                    : `${result.hypotheticalSummary.beatBaselineProbability ?? 0}%`}
+                </div>
+              </div>
+            </div>
 
-              <div
-                style={{ border: '1px solid rgba(52,211,153,0.55)', backgroundColor: 'rgba(6,78,59,0.38)' }}
-                className="rounded-2xl p-5"
-              >
-                <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-300">
-                  Hypothetical Median
-                </div>
-                <div className="mt-1 font-mono text-5xl font-extrabold text-emerald-300">
-                  {Math.round(result.hypotheticalSummary.median)}
-                </div>
-                <div className="mt-1 font-mono text-xs text-emerald-200/90">
-                  Shift: <strong>{deltaStr}</strong> • P10–P90: {Math.round(result.hypotheticalSummary.p10)}–{Math.round(result.hypotheticalSummary.p90)}
-                </div>
+            {/* Concise AI Insight Excerpt */}
+            <div
+              style={{
+                border: '1px solid rgba(255,255,255,0.09)',
+                backgroundColor: 'rgba(4,8,18,0.58)',
+                borderRadius: '12px',
+                padding: '10px 14px',
+              }}
+            >
+              <div style={{ fontSize: '9px', fontWeight: 700, letterSpacing: '0.16em', textTransform: 'uppercase', color: '#67e8f9', marginBottom: '3px' }}>
+                Key Takeaway ({result.explanationSource === 'gemini' ? 'Gemini AI' : 'Calculated Summary'})
+              </div>
+              <div style={{ fontSize: '11.5px', lineHeight: 1.4, color: '#cbd5e1', overflow: 'hidden' }}>
+                {insightExcerpt}{result.aiExplanation && result.aiExplanation.length > 175 ? '…' : ''}
               </div>
             </div>
           </div>
 
-          {/* Right: Crisp Inline SVG Dual Distribution Chart */}
+          {/* Right: Aligned Dual-Series SVG Histogram */}
           <div
-            style={{ border: '1px solid rgba(255,255,255,0.12)', backgroundColor: 'rgba(4,8,18,0.68)' }}
-            className="col-span-6 flex flex-col justify-between rounded-2xl p-6"
+            style={{
+              border: '1px solid rgba(255,255,255,0.12)',
+              backgroundColor: 'rgba(4,8,18,0.72)',
+              borderRadius: '16px',
+              padding: '18px 20px',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+            }}
           >
-            <div className="flex items-center justify-between">
+            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px' }}>
               <div>
-                <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-300">
-                  Score Distribution ({result.parameters.iterations.toLocaleString()} × 2 Trials)
+                <div style={{ fontSize: '10px', fontWeight: 800, letterSpacing: '0.18em', textTransform: 'uppercase', color: '#34d399' }}>
+                  Final Score Distribution
                 </div>
-                <div className="text-lg font-bold text-white">Actual vs Hypothetical Projections</div>
+                <div style={{ fontSize: '17px', fontWeight: 700, color: '#ffffff', marginTop: '2px' }}>
+                  Actual vs Hypothetical ({p.iterations.toLocaleString()} Trials)
+                </div>
               </div>
-              <div className="flex items-center gap-4 text-[11px] font-semibold">
-                <span className="text-cyan-300">■ Actual</span>
-                <span className="text-emerald-300">■ What-If</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '11px', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                <span style={{ color: '#22d3ee' }}>■ Actual</span>
+                <span style={{ color: '#34d399' }}>■ What-If</span>
               </div>
             </div>
 
-            <svg viewBox="0 0 500 225" className="w-full h-[225px] mt-2">
+            <svg viewBox="0 0 540 245" style={{ width: '100%', height: '245px', display: 'block' }}>
               {[0, 0.25, 0.5, 0.75, 1].map((g) => (
                 <line
                   key={g}
-                  x1="12"
-                  x2="488"
-                  y1={20 + g * 165}
-                  y2={20 + g * 165}
+                  x1="14"
+                  x2="526"
+                  y1={20 + g * 185}
+                  y2={20 + g * 185}
                   stroke="rgba(148,163,184,0.16)"
                   strokeWidth="1"
                 />
@@ -180,11 +337,11 @@ export const WhatIfShareCard = forwardRef<HTMLDivElement, { result: WhatIfRespon
               {Array.from({ length: barCount }).map((_, idx) => {
                 const aCount = actualHist[idx]?.count || 0;
                 const hCount = hypoHist[idx]?.count || 0;
-                const aH = Math.max(2, (aCount / maxCount) * 160);
-                const hH = Math.max(2, (hCount / maxCount) * 160);
-                const slot = 468 / barCount;
-                const xBase = 16 + idx * slot;
-                const barW = Math.max(6, slot * 0.36);
+                const aH = Math.max(2, (aCount / maxCount) * 180);
+                const hH = Math.max(2, (hCount / maxCount) * 180);
+                const slot = 504 / barCount;
+                const xBase = 18 + idx * slot;
+                const barW = Math.max(7, slot * 0.36);
                 const label = hypoHist[idx]?.range || actualHist[idx]?.range || '';
                 const showLabel = barCount <= 8 || idx % 2 === 0 || idx === barCount - 1;
 
@@ -192,24 +349,24 @@ export const WhatIfShareCard = forwardRef<HTMLDivElement, { result: WhatIfRespon
                   <g key={idx}>
                     <rect
                       x={xBase}
-                      y={185 - aH}
+                      y={205 - aH}
                       width={barW}
                       height={aH}
                       rx="3"
-                      fill="rgba(34,211,238,0.65)"
+                      fill="rgba(34,211,238,0.68)"
                     />
                     <rect
                       x={xBase + barW + 2}
-                      y={185 - hH}
+                      y={205 - hH}
                       width={barW}
                       height={hH}
                       rx="3"
-                      fill="rgba(52,211,153,0.9)"
+                      fill="rgba(52,211,153,0.92)"
                     />
                     {showLabel && (
                       <text
                         x={xBase + barW}
-                        y="208"
+                        y="228"
                         textAnchor="middle"
                         fill="#94a3b8"
                         fontSize="11"
@@ -225,18 +382,28 @@ export const WhatIfShareCard = forwardRef<HTMLDivElement, { result: WhatIfRespon
           </div>
         </div>
 
-        {/* Footer Metadata Bar */}
+        {/* ROW 4 — FOOTER METADATA */}
         <div
-          style={{ borderTop: '1px solid rgba(255,255,255,0.1)' }}
-          className="flex items-center justify-between pt-4 font-mono text-xs text-slate-300"
+          style={{
+            borderTop: '1px solid rgba(255,255,255,0.1)',
+            paddingTop: '12px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            fontFamily: "'JetBrains Mono', ui-monospace, monospace",
+            fontSize: '11px',
+            color: '#94a3b8',
+          }}
         >
           <div>
-            SEED: <strong className="text-cyan-300">#{seed}</strong> &nbsp;•&nbsp; ENGINE:{' '}
-            <strong className="text-emerald-300">{version}</strong> &nbsp;•&nbsp; SIMULATIONS:{' '}
-            <strong className="text-white">{result.parameters.iterations.toLocaleString()} × 2</strong>
+            SEED: <strong style={{ color: '#67e8f9' }}>#{seed}</strong>
+            {'  •  '}
+            ENGINE: <strong style={{ color: '#34d399' }}>{version}</strong>
+            {'  •  '}
+            SOURCE SEQ: <strong style={{ color: '#e2e8f0' }}>#{snap.sourceMatchSeq}</strong>
           </div>
-          <div className="text-slate-400">
-            Real match data immutable (persisted: false)
+          <div>
+            krikbuzz-live • Real match history untouched (persisted: false)
           </div>
         </div>
       </div>

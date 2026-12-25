@@ -248,8 +248,14 @@ export function WhatIfLabPage() {
       const dataUrl = await toPng(shareCardRef.current, {
         width: 1200,
         height: 630,
-        pixelRatio: 1,
+        pixelRatio: 2,
+        backgroundColor: '#040812',
         cacheBust: true,
+        skipAutoScale: true,
+        style: {
+          opacity: '1',
+          transform: 'none',
+        },
       });
       const link = document.createElement('a');
       link.download = getWhatIfPngFilename(result);
@@ -257,8 +263,9 @@ export function WhatIfLabPage() {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      setShareToast({ ok: true, text: `Downloaded 1200×630 share card (${link.download}).` });
-    } catch {
+      setShareToast({ ok: true, text: `Downloaded high-res result card (${link.download}).` });
+    } catch (err) {
+      console.error('[What-If PNG export failed]', err);
       setShareToast({ ok: false, text: 'Could not export PNG share card in this browser. Please try again.' });
     } finally {
       setExportingPng(false);
@@ -898,20 +905,20 @@ export function WhatIfLabPage() {
                   )}
                   <button
                     type="button"
-                    onClick={handleCopyShareLink}
-                    className="inline-flex min-h-[38px] sm:min-h-[32px] items-center gap-1.5 rounded-lg border border-emerald-400/50 bg-emerald-500/20 px-3 py-1 text-[11px] font-bold text-emerald-100 transition hover:bg-emerald-500/30"
+                    disabled={exportingPng}
+                    onClick={handleDownloadPng}
+                    className="inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-2 rounded-xl border border-emerald-300/70 bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-stadium-950 shadow-glow-sm transition hover:brightness-110 disabled:opacity-50"
                   >
-                    {copiedShareLink ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Link2 className="h-3.5 w-3.5" />}
-                    {copiedShareLink ? 'Link Copied!' : 'Copy Share Link'}
+                    {exportingPng ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                    {exportingPng ? 'Generating Card...' : 'Download Result Card (PNG)'}
                   </button>
                   <button
                     type="button"
-                    disabled={exportingPng}
-                    onClick={handleDownloadPng}
-                    className="inline-flex min-h-[38px] sm:min-h-[32px] items-center gap-1.5 rounded-lg border border-cyan-400/50 bg-cyan-500/20 px-3 py-1 text-[11px] font-bold text-cyan-100 transition hover:bg-cyan-500/30 disabled:opacity-50"
+                    onClick={handleCopyShareLink}
+                    className="inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-xl border border-emerald-400/50 bg-emerald-500/20 px-3.5 py-1.5 text-[11px] font-bold text-emerald-100 transition hover:bg-emerald-500/30"
                   >
-                    {exportingPng ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
-                    {exportingPng ? 'Rendering PNG...' : 'Download PNG'}
+                    {copiedShareLink ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Link2 className="h-3.5 w-3.5" />}
+                    {copiedShareLink ? 'Link Copied!' : 'Copy Share Link'}
                   </button>
                   <button
                     type="button"
@@ -1172,10 +1179,19 @@ export function WhatIfLabPage() {
             </div>
           </section>
 
-          {/* Off-screen 1200x630 share card captured by html-to-image on Download PNG */}
+          {/* Off-screen 1200x630 share card captured cleanly by html-to-image (opacity flipped to 1 during capture) */}
           <div
             aria-hidden="true"
-            style={{ position: 'fixed', left: '-9999px', top: 0, pointerEvents: 'none', zIndex: -1 }}
+            style={{
+              position: 'fixed',
+              left: 0,
+              top: 0,
+              width: '1200px',
+              height: '630px',
+              opacity: 0,
+              pointerEvents: 'none',
+              zIndex: -50,
+            }}
           >
             <WhatIfShareCard ref={shareCardRef} result={result} />
           </div>
