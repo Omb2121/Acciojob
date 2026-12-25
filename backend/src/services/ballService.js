@@ -11,6 +11,11 @@ import { nextGlobalSeq } from './sequenceService.js';
 import { settlePredictionsForOver, getLeaderboard } from './predictionService.js';
 import { generateBallCommentary } from './aiService.js';
 import { wsHub } from './wsHub.js';
+import {
+  claimQueuedStageDirectorEvent,
+  completeStageDirectorEvent,
+  failStageDirectorEvent,
+} from './stageDirectorService.js';
 
 // Per-match async mutex to prevent concurrent deliveries racing on the same match state
 const matchLocks = new Map();
@@ -107,33 +112,63 @@ export async function recordSimulatedBall(matchId, { forcedEvent = null, skipAi 
     }
 
     const activeInn = match.innings[match.currentInnings - 1];
-    const delivery = forcedEvent
-      ? normalizeForcedOutcome(forcedEvent)
-      : sampleDeliveryOutcome({
-          legalBalls: activeInn.legalBalls,
-          maxOvers: match.maxOvers,
-          wickets: activeInn.wickets,
-          innings: activeInn.number,
-          target: activeInn.target,
-          runs: activeInn.runs,
-        });
+    // Consume any queued Admin Stage Director one-time override through the EXACT normal delivery pipeline
+    let claimedStageEvent = null;
+    let effectiveForcedEvent = forcedEvent;
+    if (!effectiveForcedEvent) {
+      claimedStageEvent = await claimQueuedStageDirectorEvent(matchId);
+      if (claimedStageEvent) {
+        effectiveForcedEvent = claimedStageEvent.requestedEvent;
+      }
+    }
 
-    const seq = await nextGlobalSeq();
-    const { nextMatch, ballPayload, completedOver, inningsCompleted, matchCompleted } = applyDelivery(match, delivery, seq);
+    let delivery;
+    let savedBall;
+    let savedMatch;
+    let completedOver;
+    let inningsCompleted;
+    let matchCompleted;
+    try {
+      delivery = effectiveForcedEvent
+        ? normalizeForcedOutcome(effectiveForcedEvent)
+        : sampleDeliveryOutcome({
+            legalBalls: activeInn.legalBalls,
+            maxOvers: match.maxOvers,
+            wickets: activeInn.wickets,
+            innings: activeInn.number,
+            target: activeInn.target,
+            runs: activeInn.runs,
+          });
 
-    // PERSIST FIRST — never broadcast an unpersisted ball!
-    const savedBall = (await Ball.create(ballPayload)).toObject();
-    const { _id: _ignoredId, ...matchUpdate } = nextMatch;
-    const savedMatch = await Match.findOneAndUpdate(
-      { matchId },
-      { $set: matchUpdate },
-      { new: true }
-    ).lean();
+      const seq = await nextGlobalSeq();
+      const applied = applyDelivery(match, delivery, seq);
+      completedOver = applied.completedOver;
+      inningsCompleted = applied.inningsCompleted;
+      matchCompleted = applied.matchCompleted;
+
+      // PERSIST FIRST — never broadcast an unpersisted ball!
+      savedBall = (await Ball.create(applied.ballPayload)).toObject();
+      const { _id: _ignoredId, ...matchUpdate } = applied.nextMatch;
+      savedMatch = await Match.findOneAndUpdate(
+        { matchId },
+        { $set: matchUpdate },
+        { new: true }
+      ).lean();
+    } catch (err) {
+      if (claimedStageEvent) {
+        await failStageDirectorEvent(claimedStageEvent._id, err).catch(() => {});
+      }
+      throw err;
+    }
 
     const summary = getMatchSummary(savedMatch);
 
     // BROADCAST IMMEDIATELY — before prediction settlement or AI commentary!
     wsHub.broadcastBall(matchId, savedBall, summary);
+
+    if (claimedStageEvent) {
+      await completeStageDirectorEvent(claimedStageEvent._id, { ball: savedBall }).catch(() => {});
+    }
 
     // Settle predictions if an over just completed (isolated so DB issues never block ball broadcast)
     let settledPredictions = [];

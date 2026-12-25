@@ -42,6 +42,7 @@ interface MatchContextValue {
   isOnline: boolean;
   isCachedOffline: boolean;
   offlineSavedAt: string | null;
+  stageDirectorTick: number;
   refreshMatch: () => Promise<void>;
   refreshScorecard: () => Promise<void>;
   refreshIntelligence: () => Promise<void>;
@@ -108,6 +109,7 @@ export function MatchProvider({ children, matchId = 'demo' }: { children: React.
   const [isOnline, setIsOnline] = useState(() => (typeof navigator !== 'undefined' ? navigator.onLine : true));
   const [isCachedOffline, setIsCachedOffline] = useState(false);
   const [offlineSavedAt, setOfflineSavedAt] = useState<string | null>(() => readOfflineSnapshot(matchId)?.savedAt ?? null);
+  const [stageDirectorTick, setStageDirectorTick] = useState(0);
 
   const clientRef = useRef<CricketWsClient | null>(null);
   const seenSeqRef = useRef<Set<number>>(new Set());
@@ -376,6 +378,10 @@ export function MatchProvider({ children, matchId = 'demo' }: { children: React.
           refreshScorecard();
           refreshIntelligence();
         },
+        onStageDirectorUpdate: () => {
+          if (!active) return;
+          setStageDirectorTick((t) => t + 1);
+        },
       },
       0
     );
@@ -461,6 +467,7 @@ export function MatchProvider({ children, matchId = 'demo' }: { children: React.
       isOnline,
       isCachedOffline,
       offlineSavedAt,
+      stageDirectorTick,
       refreshMatch,
       refreshScorecard,
       refreshIntelligence,
@@ -492,6 +499,7 @@ export function MatchProvider({ children, matchId = 'demo' }: { children: React.
       isOnline,
       isCachedOffline,
       offlineSavedAt,
+      stageDirectorTick,
       refreshMatch,
       refreshScorecard,
       refreshIntelligence,

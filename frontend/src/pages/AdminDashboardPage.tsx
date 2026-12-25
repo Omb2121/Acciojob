@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  Clapperboard,
   Database,
+  Flame,
   Loader2,
   Pause,
   Play,
   RefreshCw,
   RotateCcw,
   Shield,
+  Sparkles,
   Users,
   Zap,
 } from 'lucide-react';
@@ -32,34 +35,99 @@ interface AdminUserRow {
   predictionsCount: number;
 }
 
+interface StageDirectorItem {
+  id: string;
+  matchId: string;
+  requestedEvent: 'six' | 'four' | 'wicket';
+  status: 'queued' | 'processing' | 'completed' | 'failed';
+  requestedBy: { userId: string; username: string; email: string };
+  deliverySeq: number | null;
+  deliverySummary: string;
+  errorMessage: string;
+  requestedAt: string | null;
+  completedAt: string | null;
+}
+
 export function AdminDashboardPage() {
-  const { matchId, refreshMatch, refreshScorecard } = useMatch();
+  const { matchId, stageDirectorTick, refreshMatch, refreshScorecard } = useMatch();
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [users, setUsers] = useState<AdminUserRow[]>([]);
+  const [stageActive, setStageActive] = useState<StageDirectorItem | null>(null);
+  const [stageHistory, setStageHistory] = useState<StageDirectorItem[]>([]);
+  const [stageBusy, setStageBusy] = useState(false);
   const [count, setCount] = useState(1);
   const [event, setEvent] = useState<string>('');
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
+  const loadStageDirector = useCallback(async () => {
+    try {
+      const sd = await apiRequest<{ active: StageDirectorItem | null; history: StageDirectorItem[] }>(
+        `/api/admin/matches/${matchId}/stage-director`
+      );
+      setStageActive(sd.active || null);
+      setStageHistory(Array.isArray(sd.history) ? sd.history : []);
+    } catch {
+      // handled cleanly by overview load error
+    }
+  }, [matchId]);
+
   const loadAdmin = useCallback(async () => {
     try {
-      const [ov, us] = await Promise.all([
+      const [ov, us, sd] = await Promise.all([
         apiRequest<AdminOverview>('/api/admin/overview'),
         apiRequest<{ users: AdminUserRow[] }>('/api/admin/users'),
+        apiRequest<{ active: StageDirectorItem | null; history: StageDirectorItem[] }>(
+          `/api/admin/matches/${matchId}/stage-director`
+        ),
       ]);
       setOverview(ov);
       setUsers(us.users);
+      setStageActive(sd.active || null);
+      setStageHistory(Array.isArray(sd.history) ? sd.history : []);
     } catch (err) {
       setMsg({ ok: false, text: err instanceof Error ? err.message : 'Failed to load admin overview' });
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [matchId]);
 
   useEffect(() => {
     loadAdmin();
   }, [loadAdmin]);
+
+  // Refresh Stage Director queue & history in real time whenever WS broadcasts an update
+  useEffect(() => {
+    if (stageDirectorTick > 0) {
+      loadStageDirector();
+    }
+  }, [stageDirectorTick, loadStageDirector]);
+
+  async function queueStageEvent(requested: 'six' | 'four' | 'wicket') {
+    setStageBusy(true);
+    setMsg(null);
+    try {
+      const res = await apiRequest<{
+        event: StageDirectorItem;
+        active: StageDirectorItem | null;
+        history: StageDirectorItem[];
+      }>(`/api/admin/matches/${matchId}/stage-director`, {
+        method: 'POST',
+        body: JSON.stringify({ event: requested }),
+      });
+      setStageActive(res.active || null);
+      setStageHistory(res.history || []);
+      setMsg({
+        ok: true,
+        text: `Stage Director queued ${requested.toUpperCase()} for the next live simulator delivery.`,
+      });
+    } catch (err) {
+      setMsg({ ok: false, text: err instanceof Error ? err.message : 'Failed to queue Stage Director event' });
+    } finally {
+      setStageBusy(false);
+    }
+  }
 
   async function handleSimulate(e: React.FormEvent) {
     e.preventDefault();
@@ -162,6 +230,145 @@ export function AdminDashboardPage() {
           <StatCard label="Users / Predictions" value={`${overview.counts.users} / ${overview.counts.predictions}`} sub={`${overview.counts.chatMessages} chat msgs`} />
         </div>
       ) : null}
+
+      {/* ADMIN STAGE DIRECTOR — One-time queued override for the REAL simulator */}
+      <section aria-label="Admin Stage Director" className="broadcast-panel relative overflow-hidden border border-emerald-400/35 p-5 sm:p-6 space-y-5">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-emerald-400 via-cyan-400 to-rose-400" />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-400/35 bg-emerald-500/15 text-emerald-300">
+              <Clapperboard className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 className="font-display text-lg font-bold text-white">Stage Director</h2>
+              <p className="text-xs text-slate-400">
+                Queue a one-time override for the next real delivery — persisted with monotonic seq, prediction scoring, WS broadcast &amp; Gemini commentary.
+              </p>
+            </div>
+          </div>
+
+          <div
+            role="status"
+            className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-wider stat-mono ${
+              stageActive?.status === 'processing'
+                ? 'border-cyan-400/50 bg-cyan-500/15 text-cyan-200'
+                : stageActive?.status === 'queued'
+                ? 'border-amber-400/50 bg-amber-500/15 text-amber-200'
+                : 'border-white/15 bg-white/5 text-slate-300'
+            }`}
+          >
+            {stageActive && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+            {stageActive
+              ? `${stageActive.status}: ${stageActive.requestedEvent.toUpperCase()}`
+              : 'IDLE · Auto-Sim Active'}
+          </div>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-3">
+          <button
+            type="button"
+            disabled={stageBusy || Boolean(stageActive)}
+            onClick={() => queueStageEvent('six')}
+            className="flex min-h-[58px] items-center justify-center gap-2.5 rounded-2xl border border-emerald-300/60 bg-gradient-to-r from-emerald-500/25 to-teal-500/20 px-4 py-3 text-sm font-extrabold uppercase tracking-wider text-emerald-200 shadow-glow-sm transition hover:from-emerald-400/35 hover:to-teal-400/30 disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            <Sparkles className="h-5 w-5" />
+            <span>Force Six</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={stageBusy || Boolean(stageActive)}
+            onClick={() => queueStageEvent('four')}
+            className="flex min-h-[58px] items-center justify-center gap-2.5 rounded-2xl border border-cyan-300/60 bg-gradient-to-r from-cyan-500/25 to-sky-500/20 px-4 py-3 text-sm font-extrabold uppercase tracking-wider text-cyan-200 transition hover:from-cyan-400/35 hover:to-sky-400/30 disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            <Zap className="h-5 w-5" />
+            <span>Force Four</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={stageBusy || Boolean(stageActive)}
+            onClick={() => queueStageEvent('wicket')}
+            className="flex min-h-[58px] items-center justify-center gap-2.5 rounded-2xl border border-rose-300/60 bg-gradient-to-r from-rose-500/25 to-amber-500/15 px-4 py-3 text-sm font-extrabold uppercase tracking-wider text-rose-200 transition hover:from-rose-400/35 hover:to-amber-400/25 disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            <Flame className="h-5 w-5" />
+            <span>Force Wicket</span>
+          </button>
+        </div>
+
+        {/* Stage Director Audit History */}
+        <div className="overflow-hidden rounded-2xl border border-white/10 bg-stadium-950/60">
+          <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <span>Stage Director Event History</span>
+            <span className="stat-mono text-emerald-300">{stageHistory.length} event{stageHistory.length === 1 ? '' : 's'}</span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-white/5 text-[10px] uppercase tracking-wider text-slate-400">
+                <tr>
+                  <th className="px-4 py-2">Requested</th>
+                  <th className="px-3 py-2">Status</th>
+                  <th className="px-3 py-2">Seq</th>
+                  <th className="px-3 py-2">Admin</th>
+                  <th className="px-4 py-2 text-right">Time</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {stageHistory.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-5 text-center text-xs text-slate-400">
+                      No Stage Director events triggered yet. Normal autonomous simulation is running.
+                    </td>
+                  </tr>
+                ) : (
+                  stageHistory.map((item) => (
+                    <tr key={item.id} className="hover:bg-white/[0.02]">
+                      <td className="px-4 py-2 font-bold uppercase">
+                        <span
+                          className={
+                            item.requestedEvent === 'six'
+                              ? 'text-emerald-300'
+                              : item.requestedEvent === 'four'
+                              ? 'text-cyan-300'
+                              : 'text-rose-300'
+                          }
+                        >
+                          {item.requestedEvent}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2">
+                        <span
+                          className={`rounded-md px-2 py-0.5 text-[10px] font-bold uppercase stat-mono ${
+                            item.status === 'completed'
+                              ? 'bg-emerald-500/20 text-emerald-300'
+                              : item.status === 'processing'
+                              ? 'bg-cyan-500/20 text-cyan-200'
+                              : item.status === 'queued'
+                              ? 'bg-amber-500/20 text-amber-200'
+                              : 'bg-rose-500/20 text-rose-300'
+                          }`}
+                        >
+                          {item.status}
+                        </span>
+                      </td>
+                      <td className="stat-mono px-3 py-2 text-slate-200">
+                        {item.deliverySeq !== null ? `#${item.deliverySeq}` : '—'}
+                      </td>
+                      <td className="px-3 py-2 text-slate-300">
+                        <span className="font-medium text-white">{item.requestedBy.username}</span>{' '}
+                        <span className="hidden sm:inline text-slate-400">({item.requestedBy.email})</span>
+                      </td>
+                      <td className="stat-mono px-4 py-2 text-right text-slate-400">
+                        {item.requestedAt ? new Date(item.requestedAt).toLocaleTimeString() : '—'}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Manual simulate trigger */}

@@ -16,8 +16,11 @@ import {
   RefreshCw,
   SkipForward,
   Sparkles,
+  Volume2,
+  VolumeX,
   WifiOff,
 } from 'lucide-react';
+import { playBroadcastEventCue } from '../lib/stadiumAudio';
 import {
   getWicketAlertsPref,
   isNotificationsSupported,
@@ -142,11 +145,18 @@ export function LiveMatchPage() {
   const [feedMode, setFeedMode] = useState<'live' | 'replay'>('live');
   const [replaySeq, setReplaySeq] = useState<number | null>(null);
   const [wicketAlertsEnabled, setWicketAlertsEnabled] = useState<boolean>(() => getWicketAlertsPref());
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('krikbuzz_sound_fx') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const [alertStatusMsg, setAlertStatusMsg] = useState<string | null>(null);
   const alertsMountedRef = useRef(false);
   const lastWicketAlertSeqRef = useRef<number>(0);
 
-  // Trigger real browser/SW push notifications strictly for NEW live wickets (never on initial mount or replay)
+  // Trigger real browser/SW push notifications & opt-in audio FX strictly for NEW live deliveries (never mount/replay)
   useEffect(() => {
     const latest = balls[0];
     if (!latest) return;
@@ -155,18 +165,32 @@ export function LiveMatchPage() {
       lastWicketAlertSeqRef.current = latest.seq;
       return;
     }
-    if (
-      wicketAlertsEnabled &&
-      feedMode === 'live' &&
-      latest.eventType === 'wicket' &&
-      latest.seq > lastWicketAlertSeqRef.current
-    ) {
-      lastWicketAlertSeqRef.current = latest.seq;
-      void showWicketNotification(latest);
-    } else if (latest.seq > lastWicketAlertSeqRef.current) {
-      lastWicketAlertSeqRef.current = latest.seq;
+    if (latest.seq <= lastWicketAlertSeqRef.current) return;
+    lastWicketAlertSeqRef.current = latest.seq;
+    if (feedMode !== 'live') return;
+
+    if (latest.eventType === 'four' || latest.eventType === 'six' || latest.eventType === 'wicket') {
+      if (soundEnabled) {
+        playBroadcastEventCue(latest.eventType, true);
+      }
+      if (wicketAlertsEnabled && latest.eventType === 'wicket') {
+        void showWicketNotification(latest);
+      }
     }
-  }, [balls, wicketAlertsEnabled, feedMode]);
+  }, [balls, wicketAlertsEnabled, soundEnabled, feedMode]);
+
+  const toggleSoundFx = () => {
+    setSoundEnabled((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('krikbuzz_sound_fx', next ? 'true' : 'false');
+      } catch {
+        // ignore storage restrictions
+      }
+      if (next) playBroadcastEventCue('four', true);
+      return next;
+    });
+  };
 
   const toggleWicketAlerts = async () => {
     setAlertStatusMsg(null);
@@ -289,6 +313,20 @@ export function LiveMatchPage() {
             </button>
           </div>
           <ConnectionBadge status={wsStatus} lastSeq={lastSeq} onReconnect={reconnectWs} />
+          <button
+            type="button"
+            onClick={toggleSoundFx}
+            aria-pressed={soundEnabled}
+            title={soundEnabled ? 'Mute live boundary/wicket sound cues' : 'Enable live boundary/wicket sound cues (opt-in)'}
+            className={`inline-flex min-h-[40px] sm:min-h-[34px] items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition ${
+              soundEnabled
+                ? 'border-cyan-400/50 bg-cyan-500/15 text-cyan-200'
+                : 'border-white/10 bg-stadium-900/80 text-slate-300 hover:border-cyan-400/40 hover:text-white'
+            }`}
+          >
+            {soundEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+            <span className="hidden sm:inline">{soundEnabled ? 'SFX ON' : 'SFX'}</span>
+          </button>
           <button
             type="button"
             onClick={toggleWicketAlerts}

@@ -21,6 +21,7 @@ export interface WsCallbacks {
   onPollUpdate?: (frame: { poll: PollRecord }) => void;
   onPredictionsSettled: (frame: { innings: number; overNumber: number; actualRuns: number; settledCount: number; leaderboard: LeaderboardEntry[] }) => void;
   onMatchReset: (frame: { seasonRound: number; lastSeq: number; summary: MatchSummary }) => void;
+  onStageDirectorUpdate?: (frame: { matchId: string; active: unknown; history: unknown[] }) => void;
 }
 
 /**
@@ -104,6 +105,8 @@ export class CricketWsClient {
           this.callbacks.onPredictionsSettled(msg);
         } else if (msg.type === 'match_round_reset') {
           this.callbacks.onMatchReset(msg);
+        } else if (msg.type === 'stage_director_update') {
+          this.callbacks.onStageDirectorUpdate?.(msg);
         }
       } catch {
         // Ignore malformed frames
