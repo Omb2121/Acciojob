@@ -73,13 +73,19 @@ export async function connectDB({ uri, useInMemory = false } = {}) {
   try {
     await mongoose.connect(targetUri, {
       autoIndex: true,
-      serverSelectionTimeoutMS: 8000,
+      serverSelectionTimeoutMS: 20000,
+      family: 4,
     });
     lastDbError = null;
     return { mode: dbMode, host: mongoose.connection.host };
   } catch (err) {
     lastDbError = err.message;
     console.error(`[MongoDB] Connection failed (${maskMongoUri(targetUri)}): ${err.message}`);
+    if (err?.reason?.servers) {
+      for (const [addr, desc] of err.reason.servers.entries()) {
+        console.error(`[MongoDB] Shard ${addr}: ${desc?.error?.message || desc?.type || 'unreachable'}`);
+      }
+    }
     console.error('[MongoDB] Configure a valid MONGODB_URI in backend/.env (Atlas recommended) or start a local mongod daemon.');
     throw err;
   }
