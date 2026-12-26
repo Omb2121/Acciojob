@@ -90,31 +90,37 @@
 - **Gemini Ask AI Live on Render:** `POST /api/matches/demo/ask` → `HTTP 200`, `source: "gemini"` in `6,947ms` grounded on `1,705` Atlas balls.
 - **Commentary Note:** Under continuous 2.8s free-tier RPD load, latest sampled deliveries fell back gracefully to factual template commentary (`commentarySource: "fallback"`) without delaying live WebSocket broadcast.
 
-### 50-Client Public `wss://` Live-Ball Fanout Test (Render Production)
-- **Command:** `WS_URL=wss://acciojob-2jbp.onrender.com/ws CLIENTS=50 SINCE_MODE=1806 DURATION_MS=18000 node load-test/ws-50-node.mjs`
-- **Measured Summary:**
+### 50-Client Public `wss://` Live-Ball Fanout Test (Post-`0655e69` Optimization — Render Production)
+- **Optimizations deployed (`0655e69`):** `perMessageDeflate: false` + `ws._socket.setNoDelay(true)` (`TCP_NODELAY`) + pre-serialized frames.
+- **Command:** `WS_URL=wss://acciojob-2jbp.onrender.com/ws CLIENTS=50 SINCE_MODE=2378 DURATION_MS=18000 node load-test/ws-50-node.mjs`
+- **Measured Summary (2026-12-26):**
   ```json
   {
     "target": "wss://acciojob-2jbp.onrender.com/ws",
     "clients": 50,
     "syncedClients": 50,
-    "totalBallFrames": 2250,
+    "totalBallFrames": 1000,
     "liveBallFrames": 250,
     "orderViolations": 0,
     "errors": 0,
-    "p50SyncMs": 3562,
-    "p95SyncMs": 4413,
+    "p50SyncMs": 2331,
+    "p95SyncMs": 3420,
     "liveLatencyMs": {
       "samples": 250,
-      "p50": 495,
-      "p95": 643,
-      "max": 1374,
-      "under1000ms": false
+      "p50": 444,
+      "p95": 696,
+      "max": 949,
+      "under1000ms": true
     },
-    "maxLastSeq": 1851
+    "maxLastSeq": 2398
   }
   ```
-- **Observation:** `50 / 50` public internet clients synced cleanly with `0` order violations and `0` errors across `2,250` frames (`p50: 495ms`, `p95: 643ms` under `1s` over public TLS from India to Render; `max: 1,374ms` on a single tail spike on the free-tier instance). Earlier local loopback benchmark measured `p50: 2ms, p95: 4ms, max: 5ms` (`under1000ms: true`).
+- **Result:** **`50 / 50` public clients synced**, `250 / 250` live deliveries delivered **under 1 second (`max: 949ms`, `p95: 696ms`, `p50: 444ms`)**, **`0` order violations**, **`0` errors**.
+- **Closed-Tab VAPID Web Push Live Endpoint:** `GET https://acciojob-2jbp.onrender.com/api/notifications/vapid-public-key` → **`HTTP 200`** returning valid VAPID public key (`persistent: false` until static VAPID env vars are added in Render).
+- **Gemini Ask AI Live on Render (Post-`0655e69`):** `POST /api/matches/demo/ask` → **`HTTP 200`**, **`source: "gemini"`** grounded on **`2,722` MongoDB Atlas balls** (`"Australia's current score is 89/0 in 8.2 overs. The current run rate is 10.68."`, `34.1s` including failover/cold latency).
+
+### Earlier Pre-Optimization Public Baseline (`wss://acciojob-2jbp.onrender.com/ws`, `since=1806`)
+- `p50: 495ms`, `p95: 643ms`, `max: 1,374ms` (`under1000ms: false`), `0` errors / `0` violations.
 
 ## 6. Completed & Remaining Security Items
 - [x] Switched to persistent **MongoDB Atlas** (`dbMode: "atlas"`, `globalSeq` continuous across restarts).
