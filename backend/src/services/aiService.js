@@ -15,8 +15,8 @@ function markModelRateLimited(model, err) {
   const status = err?.status;
   const msg = String(err?.message || '');
   if (status === 429 || /rate.?limit|429|quota/i.test(msg)) {
-    // 10-minute cooldown prevents hammering an exhausted Free Tier RPD quota
-    modelCooldownUntil.set(model, Date.now() + 10 * 60_000);
+    // 3-minute cooldown lets Gemini recover rapidly without hammering exhausted quotas
+    modelCooldownUntil.set(model, Date.now() + 3 * 60_000);
     return true;
   }
   return false;
@@ -157,7 +157,14 @@ function fallbackCommentary(ball) {
  * Generates strictly ONE short factual commentary line for a single delivery.
  * Retries transient provider failures and falls back cleanly without blocking live feed.
  */
-export async function generateBallCommentary(ball, { retryDelayMs = 150 } = {}) {
+export async function generateBallCommentary(ball, { retryDelayMs = 150, forceFallbackOnly = false } = {}) {
+  if (forceFallbackOnly) {
+    return {
+      text: fallbackCommentary(ball),
+      source: 'fallback',
+      attempts: 0,
+    };
+  }
   const client = getGeminiClient();
   const { geminiModelFast } = getEnv();
 
@@ -169,50 +176,59 @@ export async function generateBallCommentary(ball, { retryDelayMs = 150 } = {}) 
     };
   }
 
-  let attempts = 0;
-  if (isModelCoolingDown(geminiModelFast)) {
+  const candidateModels = [...new Set([geminiModelFast, 'gemma-4-26b-a4b-it'].filter(Boolean))];
+  const activeModels = candidateModels.filter((m) => !isModelCoolingDown(m));
+  if (activeModels.length === 0) {
     return {
       text: fallbackCommentary(ball),
       source: 'fallback',
       attempts: 0,
-      error: 'AI commentary model cooling down after 429 rate limit; used factual fallback.',
+      error: 'AI commentary models cooling down after 429 rate limit; used factual fallback.',
     };
   }
-  try {
-    const line = await callWithRetry(
-      async () => {
-        attempts += 1;
-        const prompt = [
-          'Write EXACTLY ONE short factual cricket commentary sentence (max 24 words, single line).',
-          'Use ONLY the delivery data below. Do NOT invent career stats, pitch reports, or previous matches.',
-          `Over: ${ball.overDisplay} | Bowler: ${ball.bowler} | Batter: ${ball.striker}`,
-          `Event: ${ball.eventType} | Bat runs: ${ball.batRuns} | Extras: ${ball.extraType} (${ball.extraRuns}) | Wicket: ${ball.isWicket ? ball.wicketKind : 'no'}`,
-          `Score after ball: ${ball.scoreSnapshot.runs}/${ball.scoreSnapshot.wickets} in ${ball.scoreSnapshot.overs} ov (CRR ${ball.scoreSnapshot.runRate}).`,
-        ].join('\n');
 
-        const interaction = await client.interactions.create({
-          model: geminiModelFast,
-          input: prompt,
-          system_instruction: 'You are a concise factual cricket commentator. Return exactly one single-line sentence, plain text only, no quotes.',
-        });
+  let attempts = 0;
+  let lastErr = null;
+  for (const model of activeModels) {
+    try {
+      const line = await callWithRetry(
+        async () => {
+          attempts += 1;
+          const prompt = [
+            'Write EXACTLY ONE short factual cricket commentary sentence (max 24 words, single line).',
+            'Use ONLY the delivery data below. Do NOT invent career stats, pitch reports, or previous matches.',
+            `Over: ${ball.overDisplay} | Bowler: ${ball.bowler} | Batter: ${ball.striker}`,
+            `Event: ${ball.eventType} | Bat runs: ${ball.batRuns} | Extras: ${ball.extraType} (${ball.extraRuns}) | Wicket: ${ball.isWicket ? ball.wicketKind : 'no'}`,
+            `Score after ball: ${ball.scoreSnapshot.runs}/${ball.scoreSnapshot.wickets} in ${ball.scoreSnapshot.overs} ov (CRR ${ball.scoreSnapshot.runRate}).`,
+          ].join('\n');
 
-        const formatted = toSingleCommentaryLine(interaction?.output_text);
-        if (!formatted) throw new Error('Empty commentary response from AI provider');
-        return formatted;
-      },
-      { retries: 2, baseDelayMs: retryDelayMs }
-    );
+          const interaction = await client.interactions.create({
+            model,
+            input: prompt,
+            system_instruction: 'You are a concise factual cricket commentator. Return exactly one single-line sentence, plain text only, no quotes.',
+          });
 
-    return { text: line, source: 'gemini', attempts };
-  } catch (err) {
-    markModelRateLimited(geminiModelFast, err);
-    return {
-      text: fallbackCommentary(ball),
-      source: 'fallback',
-      attempts,
-      error: 'AI commentary provider unavailable after retries; used factual fallback.',
-    };
+          const formatted = toSingleCommentaryLine(interaction?.output_text);
+          if (!formatted) throw new Error('Empty commentary response from AI provider');
+          return formatted;
+        },
+        { retries: model === activeModels[0] ? 2 : 0, baseDelayMs: retryDelayMs }
+      );
+
+      return { text: line, source: 'gemini', attempts };
+    } catch (err) {
+      lastErr = err;
+      const limited = markModelRateLimited(model, err);
+      if (!limited) break; // Non-429 errors already retried above
+    }
   }
+
+  return {
+    text: fallbackCommentary(ball),
+    source: 'fallback',
+    attempts,
+    error: lastErr?.message || 'AI commentary provider unavailable after retries; used factual fallback.',
+  };
 }
 
 /**

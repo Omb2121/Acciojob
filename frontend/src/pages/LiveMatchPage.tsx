@@ -27,6 +27,7 @@ import {
   requestWicketAlertPermission,
   setWicketAlertsPref,
   showWicketNotification,
+  syncWicketPushSubscription,
 } from '../lib/wicketAlerts';
 import { StadiumLoading } from '../components/Stadium3D/StadiumLoading';
 
@@ -201,6 +202,7 @@ export function LiveMatchPage() {
     if (wicketAlertsEnabled) {
       setWicketAlertsPref(false);
       setWicketAlertsEnabled(false);
+      void syncWicketPushSubscription(false, match?.matchId || 'demo');
       setAlertStatusMsg('Wicket alerts paused.');
       return;
     }
@@ -208,7 +210,12 @@ export function LiveMatchPage() {
     if (perm === 'granted') {
       setWicketAlertsPref(true);
       setWicketAlertsEnabled(true);
-      setAlertStatusMsg('Wicket push alerts enabled for live deliveries.');
+      const pushed = await syncWicketPushSubscription(true, match?.matchId || 'demo');
+      setAlertStatusMsg(
+        pushed
+          ? 'Wicket Web Push alerts enabled (works even when this tab is closed!).'
+          : 'Wicket push alerts enabled for live deliveries.'
+      );
     } else if (perm === 'denied') {
       setWicketAlertsPref(false);
       setWicketAlertsEnabled(false);

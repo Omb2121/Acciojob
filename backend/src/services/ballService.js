@@ -11,6 +11,7 @@ import { nextGlobalSeq } from './sequenceService.js';
 import { settlePredictionsForOver, getLeaderboard } from './predictionService.js';
 import { generateBallCommentary } from './aiService.js';
 import { wsHub } from './wsHub.js';
+import { sendWicketWebPush } from './pushService.js';
 import {
   claimQueuedStageDirectorEvent,
   completeStageDirectorEvent,
@@ -163,8 +164,15 @@ export async function recordSimulatedBall(matchId, { forcedEvent = null, skipAi 
 
     const summary = getMatchSummary(savedMatch);
 
-    // BROADCAST IMMEDIATELY — before prediction settlement or AI commentary!
+    // BROADCAST IMMEDIATELY — before prediction settlement, Web Push, or AI commentary!
     wsHub.broadcastBall(matchId, savedBall, summary);
+
+    // Closed-tab server-pushed VAPID Web Push strictly for live wickets (fire-and-forget)
+    if (savedBall.eventType === 'wicket') {
+      setImmediate(() => {
+        sendWicketWebPush(matchId, savedBall).catch(() => {});
+      });
+    }
 
     if (claimedStageEvent) {
       await completeStageDirectorEvent(claimedStageEvent._id, { ball: savedBall }).catch(() => {});
@@ -200,9 +208,17 @@ export async function recordSimulatedBall(matchId, { forcedEvent = null, skipAi 
     }
 
     // ASYNCHRONOUS AI COMMENTARY (fire-and-forget, never delays live feed)
+    // Conserve free-tier RPD when ZERO viewers are connected on routine balls;
+    // ALWAYS call Gemini whenever a viewer is watching OR on key 4/6/wicket moments!
     if (!skipAi) {
+      const hasLiveViewers = wsHub.getStats().activeClients > 0;
+      const isKeyEvent =
+        savedBall.eventType === 'four' ||
+        savedBall.eventType === 'six' ||
+        savedBall.eventType === 'wicket';
+      const useLiveAi = hasLiveViewers || isKeyEvent;
       setImmediate(() => {
-        generateBallCommentary(savedBall)
+        generateBallCommentary(savedBall, { forceFallbackOnly: !useLiveAi })
           .then(async ({ text, source }) => {
             await Ball.updateOne(
               { seq: savedBall.seq },

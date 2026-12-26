@@ -35,6 +35,12 @@ services:
         sync: false
       - key: EMAIL_FROM
         sync: false
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        value: mailto:admin@krikbuzz.live
       - key: GEMINI_MODEL_FAST
         value: gemini-3.1-flash-lite
       - key: GEMINI_MODEL_REASONING

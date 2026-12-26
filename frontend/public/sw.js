@@ -79,6 +79,34 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
+// Receive real server-pushed VAPID Web Push wicket alerts even when tab is closed
+self.addEventListener('push', (event) => {
+  let data = {
+    title: 'WICKET! Live Update',
+    body: 'A wicket just fell in Krikbuzz Live!',
+    tag: 'krikbuzz-wicket',
+    url: '/live',
+  };
+  try {
+    if (event.data) {
+      data = { ...data, ...event.data.json() };
+    }
+  } catch {
+    if (event.data) {
+      data.body = event.data.text();
+    }
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title, {
+      body: data.body,
+      icon: '/icon.svg',
+      badge: '/icon.svg',
+      tag: data.tag,
+      data: { url: data.url || '/live' },
+    })
+  );
+});
+
 // Focus active Krikbuzz tab when a user clicks a wicket push notification
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();

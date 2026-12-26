@@ -31,6 +31,7 @@ export class CricketWsHub {
       server: httpServer,
       path,
       maxPayload: 64 * 1024, // protect server from oversized client frames
+      perMessageDeflate: false, // eliminate zlib CPU tail spikes during 50-client broadcasts
     });
 
     this.wss.on('connection', (ws, req) => {
@@ -90,6 +91,8 @@ export class CricketWsHub {
     const since = Number.isFinite(parsedSince) && parsedSince >= 0 ? parsedSince : 0;
 
     ws.isAlive = true;
+    // Disable Nagle coalescing so ball frames leave the kernel immediately (<10ms local, low tail over TLS)
+    ws._socket?.setNoDelay?.(true);
     ws.on('pong', () => {
       ws.isAlive = true;
     });

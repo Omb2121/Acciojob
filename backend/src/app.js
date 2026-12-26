@@ -17,6 +17,7 @@ import whatIfRoutes from './routes/whatIfRoutes.js';
 import intelligenceRoutes from './routes/intelligenceRoutes.js';
 import communityRoutes from './routes/communityRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
+import notificationRoutes from './routes/notificationRoutes.js';
 import { notFoundHandler, errorHandler } from './middleware/errorHandler.js';
 
 export function createApp() {
@@ -84,6 +85,7 @@ export function createApp() {
   app.use('/api/matches', communityRoutes);
   app.use('/api', predictionRoutes);
   app.use('/api/leaderboard', leaderboardRoutes);
+  app.use('/api/notifications', notificationRoutes);
   app.use('/api/admin', adminRoutes);
 
   app.use(notFoundHandler);
