@@ -190,7 +190,7 @@ export function EmptyState({
   return (
     <div className="glass-panel flex flex-col items-center justify-center gap-2 p-10 text-center">
       <h3 className="font-display text-base font-semibold text-white">{title}</h3>
-      <p className="max-w-md text-sm text-slate-400">{description}</p>
+      <p className="max-w-md text-sm text-slate-300">{description}</p>
       {action && <div className="mt-3">{action}</div>}
     </div>
   );

@@ -174,7 +174,7 @@ export function ScoreboardHero({
                 • Dot Ball
               </motion.span>
             )}
-            <span className="text-slate-400">{match.venue}</span>
+            <span className="text-slate-300">{match.venue}</span>
             <span className="stat-mono rounded-full bg-white/5 px-2 py-0.5 text-[11px] text-slate-300">
               Round {match.seasonRound} • Seq #{match.lastSeq}
             </span>
@@ -219,7 +219,7 @@ export function ScoreboardHero({
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-300">
             <span>vs <strong className="text-white">{inn.bowlingTeam}</strong></span>
             {otherInn && otherInn.status === 'completed' && (
-              <span className="stat-mono text-slate-400">
+              <span className="stat-mono text-slate-300">
                 1st Inn: {otherInn.battingTeam} {otherInn.runs}/{otherInn.wickets} ({otherInn.overs})
               </span>
             )}
@@ -282,7 +282,7 @@ export function ScoreboardHero({
 
       {/* Compact Animated Innings Progress Bar */}
       <div className="relative mt-5 space-y-1.5">
-        <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+        <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-300">
           <span>Innings {inn.number} Progress</span>
           <span className="stat-mono text-slate-300">
             {inn.legalBalls} / {match.maxOvers * 6} legal balls ({Math.min(100, Math.round((inn.legalBalls / Math.max(1, match.maxOvers * 6)) * 100))}%)
@@ -336,7 +336,7 @@ export function ScoreboardHero({
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             {recentBalls.length === 0 ? (
-              <span className="text-xs text-slate-400">Waiting for next delivery...</span>
+              <span className="text-xs text-slate-300">Waiting for next delivery...</span>
             ) : (
               <AnimatePresence initial={false}>
                 {recentBalls.map((b, idx) => {
@@ -404,7 +404,7 @@ function CreasePlayerCard({
   tone: 'emerald' | 'slate' | 'sky';
 }) {
   const labelColor =
-    tone === 'emerald' ? 'text-emerald-400' : tone === 'sky' ? 'text-sky-400' : 'text-slate-400';
+    tone === 'emerald' ? 'text-emerald-400' : tone === 'sky' ? 'text-sky-400' : 'text-slate-300';
   return (
     <div className="rounded-xl border border-white/10 bg-stadium-950/60 p-3 transition hover:border-white/25 hover:bg-stadium-900/70">
       <span className={`block text-[10px] uppercase tracking-wider ${labelColor}`}>{label}</span>
@@ -445,12 +445,12 @@ function MetricTile({
   };
   return (
     <div className="rounded-2xl border border-white/10 bg-stadium-950/60 px-3.5 py-3 transition duration-200 hover:-translate-y-0.5 hover:border-emerald-400/35 hover:bg-stadium-900/75 hover:shadow-glow-sm">
-      <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+      <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-300">
         <Icon className="h-3 w-3" />
         {label}
       </div>
       <div className={`stat-mono mt-1 text-xl font-bold ${colorMap[accent]}`}>{value}</div>
-      {sub && <div className="mt-0.5 text-[10px] text-slate-400">{sub}</div>}
+      {sub && <div className="mt-0.5 text-[10px] text-slate-300">{sub}</div>}
     </div>
   );
 }

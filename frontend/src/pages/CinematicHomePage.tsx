@@ -330,7 +330,7 @@ export function CinematicHomePage() {
               <div className="space-y-6 lg:col-span-8">
                 <div
                   data-cine="eyebrow"
-                  className="inline-flex flex-wrap items-center gap-2 rounded-full border border-emerald-400/35 bg-[#040812]/65 px-3.5 py-1.5 text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-300 backdrop-blur-md"
+                  className="inline-flex flex-wrap items-center gap-2 rounded-full border border-white/20 bg-[#040812]/65 px-3.5 py-1.5 text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-200 backdrop-blur-md"
                 >
                   <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]" />
                   <span>The Intelligent Digital Cricket Stadium</span>
@@ -366,7 +366,7 @@ export function CinematicHomePage() {
                     onClick={handleEnterKrikbuzz}
                     onMouseEnter={() => animateBtn(heroCtaRef.current, true)}
                     onMouseLeave={() => animateBtn(heroCtaRef.current, false)}
-                    className="group inline-flex min-h-[52px] w-full sm:w-auto items-center justify-center gap-2.5 rounded-2xl border border-emerald-200/60 bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 px-7 text-xs sm:text-sm font-extrabold uppercase tracking-[0.12em] text-stadium-950 shadow-[0_0_38px_-6px_rgba(16,185,129,0.85)] transition-shadow hover:shadow-[0_0_48px_-4px_rgba(34,211,238,0.75)]"
+                    className="group inline-flex min-h-[52px] w-full sm:w-auto items-center justify-center gap-2.5 rounded-2xl border border-emerald-200/80 bg-emerald-400 px-7 text-xs sm:text-sm font-extrabold uppercase tracking-[0.12em] text-stadium-950 shadow-[0_0_24px_-6px_rgba(16,185,129,0.7),0_0_1px_1px_rgba(110,231,183,0.4)] transition hover:bg-emerald-300 hover:shadow-[0_0_32px_-4px_rgba(16,185,129,0.85)]"
                   >
                     <span>ENTER KRIKBUZZ</span>
                     <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
@@ -398,7 +398,7 @@ export function CinematicHomePage() {
                         <span className={`h-2 w-2 rounded-full ${wsStatus === 'live' ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`} />
                         {wsStatus === 'live' ? 'WebSocket Live' : `Stream ${wsStatus}`}
                       </span>
-                      <span className="stat-mono text-slate-400">#{lastSeq}</span>
+                      <span className="stat-mono text-slate-300">#{lastSeq}</span>
                     </div>
                     <div className="mt-2.5 flex items-baseline justify-between gap-2">
                       <span className="font-display text-lg font-bold text-white">
@@ -408,7 +408,7 @@ export function CinematicHomePage() {
                         {inn ? `${inn.runs}/${inn.wickets}` : '--/--'}
                       </span>
                     </div>
-                    <div className="mt-1 flex items-center justify-between text-xs text-slate-400 stat-mono">
+                    <div className="mt-1 flex items-center justify-between text-xs text-slate-300 stat-mono">
                       <span>{inn ? `${inn.overs} overs` : 'Connecting...'}</span>
                       <span>{inn ? `CRR ${inn.runRate.toFixed(2)}` : ''}</span>
                     </div>
@@ -427,7 +427,7 @@ export function CinematicHomePage() {
                       <Sparkles className="h-3.5 w-3.5 text-cyan-300" />
                       <span>1,000-Trial Monte Carlo Engine</span>
                     </div>
-                    <p className="mt-1 text-[11px] text-slate-400">
+                    <p className="mt-1 text-[11px] text-slate-300">
                       Paired counterfactual branching on immutable real match history.
                     </p>
                   </div>
@@ -478,13 +478,13 @@ export function CinematicHomePage() {
             {loading && !match ? (
               <div className="py-12 text-center space-y-2">
                 <div className="mx-auto h-6 w-48 rounded-lg skeleton-shimmer" />
-                <p className="text-xs text-slate-400">Connecting to live backend match API...</p>
+                <p className="text-xs text-slate-300">Connecting to live backend match API...</p>
               </div>
             ) : !match || !inn ? (
               <div className="py-12 text-center space-y-3">
-                <Database className="mx-auto h-8 w-8 text-slate-500" />
+                <Database className="mx-auto h-8 w-8 text-slate-400" />
                 <h3 className="font-display text-lg font-bold text-white">Live Match Data Unavailable</h3>
-                <p className="mx-auto max-w-md text-xs sm:text-sm text-slate-400">
+                <p className="mx-auto max-w-md text-xs sm:text-sm text-slate-300">
                   {error || 'Waiting for the backend match engine to publish deliveries. No hardcoded scores are displayed.'}
                 </p>
                 <Link to="/live" className="btn-secondary mt-2 inline-flex">
@@ -499,7 +499,7 @@ export function CinematicHomePage() {
                       <span className={`h-2 w-2 rounded-full ${wsStatus === 'live' ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`} />
                       {match.status === 'live' ? 'LIVE' : match.status.toUpperCase()} · {wsStatus}
                     </span>
-                    <span className="stat-mono text-slate-400">
+                    <span className="stat-mono text-slate-300">
                       Innings {inn.number} · Seq #{lastSeq}
                     </span>
                   </div>
@@ -527,13 +527,13 @@ export function CinematicHomePage() {
 
                 {/* Latest Deliveries */}
                 <div className="lg:col-span-6 space-y-3 border-t border-white/10 pt-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
-                  <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                  <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-300">
                     <span>Latest Persisted Deliveries</span>
                     <span className="stat-mono text-emerald-300">{match.matchId}</span>
                   </div>
 
                   {latestDeliveries.length === 0 ? (
-                    <p className="text-xs text-slate-400">Awaiting first delivery from simulator...</p>
+                    <p className="text-xs text-slate-300">Awaiting first delivery from simulator...</p>
                   ) : (
                     <div className="space-y-2">
                       {latestDeliveries.map((b) => (
@@ -551,12 +551,12 @@ export function CinematicHomePage() {
                               <div className="truncate font-semibold text-white">
                                 Ov {b.overDisplay} · {b.striker}
                               </div>
-                              <div className="truncate text-[11px] text-slate-400">
+                              <div className="truncate text-[11px] text-slate-300">
                                 {b.commentary || b.summaryText}
                               </div>
                             </div>
                           </div>
-                          <span className="stat-mono shrink-0 text-[10px] text-slate-400">#{b.seq}</span>
+                          <span className="stat-mono shrink-0 text-[10px] text-slate-300">#{b.seq}</span>
                         </div>
                       ))}
                     </div>
@@ -676,7 +676,7 @@ export function CinematicHomePage() {
                       </>
                     ) : (
                       <div className="relative flex h-full w-full flex-col justify-between p-6 sm:p-8">
-                        <div className="flex items-center justify-between text-[10px] stat-mono uppercase tracking-[0.18em] text-slate-400">
+                        <div className="flex items-center justify-between text-[10px] stat-mono uppercase tracking-[0.18em] text-slate-300">
                           <span>{feat.title}</span>
                           <span className={accentText}>ACTIVE MODULE</span>
                         </div>
@@ -710,7 +710,7 @@ export function CinematicHomePage() {
                                 </div>
                               ))}
                             </div>
-                            <div className="flex justify-between text-[10px] stat-mono text-slate-400">
+                            <div className="flex justify-between text-[10px] stat-mono text-slate-300">
                               <span className="text-cyan-300">■ Actual Branch</span>
                               <span className="text-emerald-300">■ Hypothetical (1,000 sims)</span>
                             </div>
@@ -730,7 +730,7 @@ export function CinematicHomePage() {
                                   }`}
                                 >
                                   <div className="text-base font-extrabold">{bucket}</div>
-                                  <div className="text-[10px] text-slate-400">Runs / Over</div>
+                                  <div className="text-[10px] text-slate-300">Runs / Over</div>
                                 </div>
                               ))}
                             </div>
@@ -789,7 +789,7 @@ export function CinematicHomePage() {
                     <h3 className="font-display text-lg font-bold text-white leading-snug">
                       {item.title}
                     </h3>
-                    <p className="text-xs sm:text-sm leading-relaxed text-slate-400">
+                    <p className="text-xs sm:text-sm leading-relaxed text-slate-300">
                       {item.desc}
                     </p>
                   </div>
@@ -811,7 +811,7 @@ export function CinematicHomePage() {
           >
             <h2 className="font-display text-[clamp(2rem,1.4rem+2.8vw,3.75rem)] font-extrabold leading-[1.06] tracking-tight text-white">
               YOUR NEXT CRICKET EXPERIENCE{' '}
-              <span className="bg-gradient-to-r from-emerald-300 via-teal-300 to-cyan-300 bg-clip-text text-transparent">
+              <span className="text-emerald-300">
                 STARTS HERE.
               </span>
             </h2>
@@ -825,7 +825,7 @@ export function CinematicHomePage() {
                 onClick={handleEnterKrikbuzz}
                 onMouseEnter={() => animateBtn(finalCtaRef.current, true)}
                 onMouseLeave={() => animateBtn(finalCtaRef.current, false)}
-                className="group inline-flex min-h-[54px] w-full sm:w-auto items-center justify-center gap-2.5 rounded-2xl border border-emerald-200/60 bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 px-8 text-xs sm:text-sm font-extrabold uppercase tracking-[0.14em] text-stadium-950 shadow-[0_0_42px_-6px_rgba(16,185,129,0.85)] transition-shadow hover:shadow-[0_0_52px_-4px_rgba(34,211,238,0.8)]"
+                className="group inline-flex min-h-[54px] w-full sm:w-auto items-center justify-center gap-2.5 rounded-2xl border border-emerald-200/80 bg-emerald-400 px-8 text-xs sm:text-sm font-extrabold uppercase tracking-[0.14em] text-stadium-950 shadow-[0_0_24px_-6px_rgba(16,185,129,0.7),0_0_1px_1px_rgba(110,231,183,0.4)] transition hover:bg-emerald-300 hover:shadow-[0_0_32px_-4px_rgba(16,185,129,0.85)]"
               >
                 <span>ENTER KRIKBUZZ</span>
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />

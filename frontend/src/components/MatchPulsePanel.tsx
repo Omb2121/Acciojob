@@ -37,7 +37,7 @@ export function MatchPulsePanel({ match, balls }: { match: MatchSummary; balls: 
           </div>
           <div>
             <h2 className="font-display text-sm font-bold tracking-tight text-white">AI MatchPulse</h2>
-            <p className="text-[10px] uppercase tracking-[0.14em] text-slate-400">
+            <p className="text-[10px] uppercase tracking-[0.14em] text-slate-300">
               Computed from real match data
             </p>
           </div>
@@ -114,7 +114,7 @@ export function MatchPulsePanel({ match, balls }: { match: MatchSummary; balls: 
             <div className="min-w-0 space-y-0.5">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="stat-mono font-bold text-emerald-300">Ov {latestBall.overDisplay}</span>
-                <span className="text-[10px] uppercase tracking-wider text-slate-400">
+                <span className="text-[10px] uppercase tracking-wider text-slate-300">
                   {latestBall.commentarySource === 'gemini' ? 'Gemini AI' : latestBall.aiStatus === 'pending' ? 'Generating...' : 'Factual Fallback'}
                 </span>
               </div>
@@ -150,12 +150,12 @@ function PulseMetric({
   };
   return (
     <div className="rounded-xl border border-white/10 bg-stadium-950/70 px-3 py-2.5">
-      <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-slate-400">
+      <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-slate-300">
         <Icon className="h-3 w-3" />
         {label}
       </div>
       <div className={`stat-mono mt-1 text-lg font-bold ${colors[accent]}`}>{value}</div>
-      <div className="text-[10px] text-slate-400 truncate">{sub}</div>
+      <div className="text-[10px] text-slate-300 truncate">{sub}</div>
     </div>
   );
 }

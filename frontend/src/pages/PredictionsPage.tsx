@@ -204,7 +204,7 @@ export function PredictionsPage() {
             ) : (
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div className="space-y-2">
-                  <label className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  <label className="text-xs font-semibold uppercase tracking-wider text-slate-300">
                     Select Open Over (Innings {currentInnings})
                   </label>
                   <div className="flex flex-wrap gap-2">
@@ -227,7 +227,7 @@ export function PredictionsPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  <label className="text-xs font-semibold uppercase tracking-wider text-slate-300">
                     Choose Runs Bucket
                   </label>
                   <div className="grid gap-3 sm:grid-cols-3">
@@ -262,9 +262,9 @@ export function PredictionsPage() {
                               </span>
                             )}
                           </div>
-                          <span className="relative text-[11px] text-slate-400">{b.hint}</span>
+                          <span className="relative text-[11px] text-slate-300">{b.hint}</span>
                           <div className="relative mt-2 w-full">
-                            <div className="flex justify-between text-[10px] text-slate-400 mb-1">
+                            <div className="flex justify-between text-[10px] text-slate-300 mb-1">
                               <span>Crowd ({summary.counts[b.value]})</span>
                               <span className="stat-mono">{pct}%</span>
                             </div>
@@ -329,32 +329,32 @@ export function PredictionsPage() {
                     Predicted Runs Distribution — Over {forecast.targetOver} ({forecast.phase})
                   </h2>
                 </div>
-                <span className="text-[10px] uppercase tracking-wider text-slate-400">
+                <span className="text-[10px] uppercase tracking-wider text-slate-300">
                   Model vs Crowd
                 </span>
               </div>
               <div className="grid grid-cols-3 gap-2.5">
                 <div className="rounded-xl border border-white/10 bg-stadium-950/70 p-3">
-                  <span className="block text-[10px] uppercase tracking-wider text-slate-400">Expected</span>
+                  <span className="block text-[10px] uppercase tracking-wider text-slate-300">Expected</span>
                   <span className="stat-mono text-xl font-bold text-emerald-300">
                     <AnimatedNumber value={forecast.expectedRuns} decimals={1} />
                   </span>
                 </div>
                 <div className="rounded-xl border border-white/10 bg-stadium-950/70 p-3">
-                  <span className="block text-[10px] uppercase tracking-wider text-slate-400">Wicket Risk</span>
+                  <span className="block text-[10px] uppercase tracking-wider text-slate-300">Wicket Risk</span>
                   <span className="stat-mono text-xl font-bold text-amber-300">
                     <AnimatedNumber value={forecast.wicketProbabilityPct} />%
                   </span>
                 </div>
                 <div className="rounded-xl border border-white/10 bg-stadium-950/70 p-3">
-                  <span className="block text-[10px] uppercase tracking-wider text-slate-400">Proj. Range</span>
+                  <span className="block text-[10px] uppercase tracking-wider text-slate-300">Proj. Range</span>
                   <span className="stat-mono text-sm sm:text-base font-bold text-cyan-300">
                     {forecast.projectedRange.low}–{forecast.projectedRange.high}
                   </span>
                 </div>
               </div>
               <RechartsBucketProbChart data={chartData} />
-              <p className="text-[11px] text-slate-400">{forecast.modelNote}</p>
+              <p className="text-[11px] text-slate-300">{forecast.modelNote}</p>
             </div>
           )}
 
@@ -370,15 +370,15 @@ export function PredictionsPage() {
 
               <div className="grid grid-cols-3 gap-2 text-center">
                 <div className="rounded-xl border border-white/10 bg-stadium-950/60 p-2.5">
-                  <span className="block text-[10px] uppercase text-slate-400">Hit Rate</span>
+                  <span className="block text-[10px] uppercase text-slate-300">Hit Rate</span>
                   <span className="stat-mono text-base font-bold text-emerald-300"><AnimatedNumber value={hitRate} />%</span>
                 </div>
                 <div className="rounded-xl border border-white/10 bg-stadium-950/60 p-2.5">
-                  <span className="block text-[10px] uppercase text-slate-400">Exact / Adj</span>
+                  <span className="block text-[10px] uppercase text-slate-300">Exact / Adj</span>
                   <span className="stat-mono text-base font-bold text-cyan-300">{exactMine} / {adjMine}</span>
                 </div>
                 <div className="rounded-xl border border-white/10 bg-stadium-950/60 p-2.5">
-                  <span className="block text-[10px] uppercase text-slate-400">Avg Pts / Ov</span>
+                  <span className="block text-[10px] uppercase text-slate-300">Avg Pts / Ov</span>
                   <span className="stat-mono text-base font-bold text-white">{avgPts}</span>
                 </div>
               </div>
@@ -386,7 +386,7 @@ export function PredictionsPage() {
               <RechartsAccuracyChart exact={exactMine} adjacent={adjMine} miss={missMine} />
 
               {myPredictions.length === 0 ? (
-                <p className="text-xs text-slate-400">You have not placed any predictions yet.</p>
+                <p className="text-xs text-slate-300">You have not placed any predictions yet.</p>
               ) : (
                 <div className="space-y-2">
                   {myPredictions.map((p) => (
@@ -407,7 +407,7 @@ export function PredictionsPage() {
                         </span>
                       ) : (
                         <div className="flex items-center gap-2">
-                          <span className="text-slate-400">
+                          <span className="text-slate-300">
                             Actual: <strong className="stat-mono text-white">{p.actualRuns}</strong> ({p.actualBucket})
                           </span>
                           <span
@@ -446,7 +446,7 @@ export function PredictionsPage() {
             </div>
             <div className="divide-y divide-white/5">
               {leaderboard.length === 0 ? (
-                <div className="p-6 text-center text-xs text-slate-400">
+                <div className="p-6 text-center text-xs text-slate-300">
                   No players ranked yet. Be the first!
                 </div>
               ) : (
@@ -483,7 +483,7 @@ export function PredictionsPage() {
                             </span>
                           )}
                         </div>
-                        <div className="text-[10px] text-slate-400">
+                        <div className="text-[10px] text-slate-300">
                           {row.exactHits} exact · {row.adjacentHits} adjacent · {row.predictionsCount} total
                           {typeof row.accuracyPct === 'number' && row.predictionsCount > 0 && (
                             <> · {row.accuracyPct}% acc</>
