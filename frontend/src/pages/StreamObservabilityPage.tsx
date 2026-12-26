@@ -402,12 +402,12 @@ function ObsTile({
   }[tone];
   return (
     <div className="broadcast-panel p-4 space-y-1">
-      <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-slate-400">
+      <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-slate-300">
         <Icon className="h-3.5 w-3.5" />
         {label}
       </div>
       <div className={`stat-mono text-xl font-bold ${colors}`}>{value}</div>
-      <div className="text-[11px] text-slate-400 truncate">{sub}</div>
+      <div className="text-[11px] text-slate-300 truncate">{sub}</div>
     </div>
   );
 }
@@ -415,7 +415,7 @@ function ObsTile({
 function KV({ label, value, ok }: { label: string; value: string; ok: boolean }) {
   return (
     <div className="flex items-center justify-between border-b border-white/5 pb-1 last:border-0 last:pb-0">
-      <span className="text-slate-400">{label}</span>
+      <span className="text-slate-300">{label}</span>
       <span className={`stat-mono font-semibold ${ok ? 'text-slate-100' : 'text-amber-300'}`}>{value}</span>
     </div>
   );

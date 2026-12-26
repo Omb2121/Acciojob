@@ -524,7 +524,7 @@ export function WhatIfLabPage() {
                 </span>
                 <div>
                   <h2 className="font-display text-base font-bold text-white">Select a Moment</h2>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-[11px] text-slate-300">
                     Pick any completed delivery from the real persisted match feed.
                   </p>
                 </div>
@@ -547,7 +547,7 @@ export function WhatIfLabPage() {
               <div className="rounded-2xl border border-dashed border-white/15 bg-stadium-950/60 px-6 py-10 text-center space-y-2">
                 <GitBranch className="mx-auto h-8 w-8 text-emerald-400/60" />
                 <p className="text-sm font-semibold text-white">No completed deliveries yet</p>
-                <p className="mx-auto max-w-md text-xs text-slate-400">
+                <p className="mx-auto max-w-md text-xs text-slate-300">
                   Waiting for completed deliveries. Your What-If experiments will appear here once the demo match generates balls.
                 </p>
               </div>
@@ -582,7 +582,7 @@ export function WhatIfLabPage() {
                         <div className="truncate text-[11px] font-semibold text-slate-100">
                           {b.striker}
                         </div>
-                        <div className="truncate text-[10px] text-slate-400">
+                        <div className="truncate text-[10px] text-slate-300">
                           b. {b.bowler}
                         </div>
                       </div>
@@ -590,7 +590,7 @@ export function WhatIfLabPage() {
                         <span>
                           {b.scoreSnapshot.runs}/{b.scoreSnapshot.wickets}
                         </span>
-                        <span className="text-slate-400">#{b.seq}</span>
+                        <span className="text-slate-300">#{b.seq}</span>
                       </div>
                     </button>
                   );
@@ -607,7 +607,7 @@ export function WhatIfLabPage() {
               </span>
               <div>
                 <h2 className="font-display text-base font-bold text-white">Change the Outcome</h2>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-slate-300">
                   Choose a hypothetical replacement outcome for the selected delivery.
                 </p>
               </div>
@@ -643,9 +643,9 @@ export function WhatIfLabPage() {
                     <span className={`stat-mono rounded-md border px-2 py-0.5 font-bold ${ballBadgeClass(pickedBall.eventType)}`}>
                       {pickedBall.eventType.toUpperCase()} ({ballShort(pickedBall)})
                     </span>
-                    <span className="text-slate-400 stat-mono">Ov {pickedBall.overDisplay}</span>
+                    <span className="text-slate-300 stat-mono">Ov {pickedBall.overDisplay}</span>
                   </div>
-                  <ArrowRight className="h-4 w-4 text-slate-400 shrink-0" />
+                  <ArrowRight className="h-4 w-4 text-slate-300 shrink-0" />
                   <div className="flex items-center gap-2">
                     <span className="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">Alternative</span>
                     <span className={`stat-mono rounded-md border px-2 py-0.5 font-bold ${ballBadgeClass(replacementEvent)}`}>
@@ -653,7 +653,7 @@ export function WhatIfLabPage() {
                     </span>
                   </div>
                 </div>
-                <span className="text-[10px] text-slate-400 truncate">
+                <span className="text-[10px] text-slate-300 truncate">
                   {pickedBall.bowler} → {pickedBall.striker}
                 </span>
               </div>
@@ -669,7 +669,7 @@ export function WhatIfLabPage() {
                 </span>
                 <div>
                   <h2 className="font-display text-base font-bold text-white">Simulate 1,000 Possible Futures</h2>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-[11px] text-slate-300">
                     The engine plays out the rest of the innings <strong>1,000 times for Actual</strong> and <strong>1,000 times for Alternative</strong> using phase-aware cricket probabilities and an identical seed.
                   </p>
                 </div>
@@ -677,7 +677,7 @@ export function WhatIfLabPage() {
 
               <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                 <div className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-stadium-950/75 px-3 py-1.5">
-                  <label htmlFor="whatif-seed" className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+                  <label htmlFor="whatif-seed" className="text-[10px] font-semibold text-slate-300 uppercase tracking-wider">
                     Seed
                   </label>
                   <input
@@ -722,7 +722,7 @@ export function WhatIfLabPage() {
                 <div className="h-2 overflow-hidden rounded-full bg-white/10">
                   <div className="h-full w-full rounded-full bg-gradient-to-r from-cyan-400 via-emerald-400 to-teal-300 skeleton-shimmer" />
                 </div>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-slate-300">
                   Awaiting verified backend computation (no fake percentage bar).
                 </p>
               </div>
@@ -735,7 +735,7 @@ export function WhatIfLabPage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="font-display text-base font-bold text-white">Scenario Sliders & Match Conditions</h2>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-slate-300">
                 Simulate 1,000 alternative innings futures with adjusted aggression, pitch conditions, and bowling plans.
               </p>
             </div>
@@ -992,13 +992,13 @@ export function WhatIfLabPage() {
                 </div>
                 <div className="grid grid-cols-3 gap-2 border-t border-white/10 pt-3 text-xs">
                   <div>
-                    <span className="block text-[10px] text-slate-400">P10–P90 Range</span>
+                    <span className="block text-[10px] text-slate-300">P10–P90 Range</span>
                     <span className="stat-mono font-semibold text-cyan-200">
                       {result.baselineSummary.p10}–{result.baselineSummary.p90}
                     </span>
                   </div>
                   <div>
-                    <span className="block text-[10px] text-slate-400">Proj. Wickets</span>
+                    <span className="block text-[10px] text-slate-300">Proj. Wickets</span>
                     <span className="stat-mono font-semibold text-white">
                       {result.baselineSummary.meanWickets !== null && result.baselineSummary.meanWickets !== undefined
                         ? result.baselineSummary.meanWickets
@@ -1006,7 +1006,7 @@ export function WhatIfLabPage() {
                     </span>
                   </div>
                   <div>
-                    <span className="block text-[10px] text-slate-400">
+                    <span className="block text-[10px] text-slate-300">
                       {result.actualSnapshot.target !== null ? 'Chase %' : 'All-Out %'}
                     </span>
                     <span className="stat-mono font-semibold text-white">
@@ -1054,13 +1054,13 @@ export function WhatIfLabPage() {
                 </div>
                 <div className="grid grid-cols-3 gap-2 border-t border-white/10 pt-3 text-xs">
                   <div>
-                    <span className="block text-[10px] text-slate-400">P10–P90 Range</span>
+                    <span className="block text-[10px] text-slate-300">P10–P90 Range</span>
                     <span className="stat-mono font-semibold text-emerald-200">
                       {result.hypotheticalSummary.p10}–{result.hypotheticalSummary.p90}
                     </span>
                   </div>
                   <div>
-                    <span className="block text-[10px] text-slate-400">Proj. Wickets</span>
+                    <span className="block text-[10px] text-slate-300">Proj. Wickets</span>
                     <span className="stat-mono font-semibold text-white">
                       {result.hypotheticalSummary.meanWickets !== null && result.hypotheticalSummary.meanWickets !== undefined
                         ? result.hypotheticalSummary.meanWickets
@@ -1073,7 +1073,7 @@ export function WhatIfLabPage() {
                     </span>
                   </div>
                   <div>
-                    <span className="block text-[10px] text-slate-400">
+                    <span className="block text-[10px] text-slate-300">
                       {result.actualSnapshot.target !== null ? 'Chase %' : 'All-Out %'}
                     </span>
                     <span className="stat-mono font-semibold text-white">
@@ -1158,7 +1158,7 @@ export function WhatIfLabPage() {
                     <Sparkles className="h-4 w-4 text-emerald-300" />
                     AI Explanation
                   </h2>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-[11px] text-slate-300">
                     Grounded strictly in calculated simulation statistics above — zero invented scores or probabilities.
                   </p>
                 </div>
@@ -1170,7 +1170,7 @@ export function WhatIfLabPage() {
 
             <p className="text-sm leading-relaxed text-slate-100">{result.aiExplanation}</p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] text-slate-400 stat-mono">
+            <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] text-slate-300 stat-mono">
               <span>Δ Median: <strong className="text-emerald-300">{result.deltaVsBaseline.medianRuns >= 0 ? '+' : ''}{result.deltaVsBaseline.medianRuns}</strong></span>
               <span>•</span>
               <span>P10–P90: <strong className="text-white">{result.hypotheticalSummary.p10}–{result.hypotheticalSummary.p90}</strong></span>
@@ -1260,9 +1260,9 @@ function CompareTile({
 
   return (
     <div className="glass-panel p-4">
-      <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">{label}</span>
+      <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-300">{label}</span>
       <div className={`stat-mono mt-1 text-2xl font-bold ${color}`}>{value}</div>
-      <span className="mt-0.5 block text-[11px] text-slate-400">{sub}</span>
+      <span className="mt-0.5 block text-[11px] text-slate-300">{sub}</span>
     </div>
   );
 }

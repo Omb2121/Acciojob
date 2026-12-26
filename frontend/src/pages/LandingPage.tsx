@@ -210,14 +210,14 @@ export function LandingPage() {
           <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
             {/* Current Run Rate */}
             <div data-gsap="stagger" className="broadcast-panel p-4 space-y-1 transition duration-200 hover:-translate-y-0.5 hover:border-emerald-400/40 hover:shadow-glow-sm">
-              <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-300">
                 <TrendingUp className="h-3.5 w-3.5 text-emerald-400" />
                 Current Run Rate
               </div>
               <div className="stat-mono text-2xl sm:text-3xl font-bold text-emerald-300">
                 <AnimatedNumber value={inn.runRate} decimals={2} />
               </div>
-              <div className="text-[11px] text-slate-400 stat-mono">
+              <div className="text-[11px] text-slate-300 stat-mono">
                 {inn.requiredRunRate !== null
                   ? `Req RR: ${inn.requiredRunRate.toFixed(2)}`
                   : `${inn.runs} runs in ${inn.overs} ov`}
@@ -226,7 +226,7 @@ export function LandingPage() {
 
             {/* Projected Score */}
             <div data-gsap="stagger" className="broadcast-panel p-4 space-y-1 transition duration-200 hover:-translate-y-0.5 hover:border-cyan-400/40 hover:shadow-glow-sm">
-              <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-300">
                 <Crosshair className="h-3.5 w-3.5 text-cyan-400" />
                 Projected Score
               </div>
@@ -237,7 +237,7 @@ export function LandingPage() {
                   <AnimatedNumber value={inn.projectedScore} />
                 )}
               </div>
-              <div className="text-[11px] text-slate-400 stat-mono">
+              <div className="text-[11px] text-slate-300 stat-mono">
                 {forecast
                   ? `Range: ${forecast.projectedRange.low}–${forecast.projectedRange.high}`
                   : `At current pace (${inn.projectedScore})`}
@@ -246,12 +246,12 @@ export function LandingPage() {
 
             {/* Win Probability (Model Output) */}
             <div data-gsap="stagger" className="broadcast-panel p-4 space-y-2 transition duration-200 hover:-translate-y-0.5 hover:border-emerald-400/40 hover:shadow-glow-sm">
-              <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-300">
                 <span className="inline-flex items-center gap-1.5">
                   <Sparkles className="h-3.5 w-3.5 text-amber-400" />
                   Win Probability
                 </span>
-                <span className="text-[9px] text-slate-400">Model Est.</span>
+                <span className="text-[9px] text-slate-300">Model Est.</span>
               </div>
               {winProb ? (
                 <>
@@ -285,7 +285,7 @@ export function LandingPage() {
 
             {/* Live Partnership (Computed from persisted balls) */}
             <div data-gsap="stagger" className="broadcast-panel p-4 space-y-1 transition duration-200 hover:-translate-y-0.5 hover:border-amber-400/40 hover:shadow-glow-sm">
-              <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-300">
                 <Handshake className="h-3.5 w-3.5 text-amber-400" />
                 Current Partnership
               </div>
@@ -293,7 +293,7 @@ export function LandingPage() {
                 <>
                   <div className="stat-mono text-2xl sm:text-3xl font-bold text-white">
                     <AnimatedNumber value={partnership.runs} />{' '}
-                    <span className="text-sm font-medium text-slate-400">({partnership.balls} b)</span>
+                    <span className="text-sm font-medium text-slate-300">({partnership.balls} b)</span>
                   </div>
                   <div className="text-[11px] text-slate-300 truncate">
                     {partnership.batters[0]} &amp; {partnership.batters[1]} · {partnership.fours}×4 {partnership.sixes}×6
@@ -327,10 +327,10 @@ export function LandingPage() {
                       <div className="stat-mono text-xs text-slate-300">
                         {topBatter.runs} ({topBatter.balls}) · SR {topBatter.strikeRate}
                       </div>
-                      <div className="text-[10px] text-slate-400">{topBatter.fours}×4 · {topBatter.sixes}×6</div>
+                      <div className="text-[10px] text-slate-300">{topBatter.fours}×4 · {topBatter.sixes}×6</div>
                     </>
                   ) : (
-                    <p className="text-xs text-slate-400">Awaiting batter data...</p>
+                    <p className="text-xs text-slate-300">Awaiting batter data...</p>
                   )}
                 </div>
 
@@ -345,10 +345,10 @@ export function LandingPage() {
                       <div className="stat-mono text-xs text-slate-300">
                         {topBowler.wickets}/{topBowler.runsConceded} ({topBowler.overs} ov)
                       </div>
-                      <div className="text-[10px] text-slate-400">Econ {topBowler.economy.toFixed(2)}</div>
+                      <div className="text-[10px] text-slate-300">Econ {topBowler.economy.toFixed(2)}</div>
                     </>
                   ) : (
-                    <p className="text-xs text-slate-400">Awaiting bowler data...</p>
+                    <p className="text-xs text-slate-300">Awaiting bowler data...</p>
                   )}
                 </div>
               </div>
@@ -359,7 +359,7 @@ export function LandingPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="font-display text-sm font-bold text-white">Recent Events Timeline</h3>
-                  <p className="text-[10px] uppercase tracking-[0.14em] text-slate-400">
+                  <p className="text-[10px] uppercase tracking-[0.14em] text-slate-300">
                     Seq-deduplicated · Live WebSocket
                   </p>
                 </div>
@@ -410,9 +410,9 @@ export function LandingPage() {
                             {b.eventType === 'wicket' ? 'W' : b.eventType === 'wide' ? 'WD' : b.eventType === 'noball' ? 'NB' : b.totalRuns}
                           </span>
                           <div className="min-w-0 flex-1">
-                            <div className="flex items-center justify-between gap-2 stat-mono text-[10px] text-slate-400">
+                            <div className="flex items-center justify-between gap-2 stat-mono text-[10px] text-slate-300">
                               <span>#{b.seq} · Ov {b.overDisplay}</span>
-                              <span className="text-slate-300 font-semibold">{b.scoreSnapshot.runs}/{b.scoreSnapshot.wickets}</span>
+                              <span className="text-slate-200 font-semibold">{b.scoreSnapshot.runs}/{b.scoreSnapshot.wickets}</span>
                             </div>
                             <p className="mt-0.5 text-slate-200 leading-snug line-clamp-2">{b.summaryText}</p>
                           </div>
@@ -448,7 +448,7 @@ export function LandingPage() {
                 <h3 className="font-display text-sm font-semibold text-white group-hover:text-emerald-300 transition">
                   {title}
                 </h3>
-                <p className="mt-1 text-xs leading-relaxed text-slate-400">{desc}</p>
+                <p className="mt-1 text-xs leading-relaxed text-slate-300">{desc}</p>
               </div>
               <span className="mt-auto inline-flex items-center gap-1 text-xs font-semibold text-emerald-400">
                 Open <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
@@ -470,7 +470,7 @@ export function LandingPage() {
           </Link>
         </div>
         {leaderboard.length === 0 ? (
-          <p className="text-xs text-slate-400">Sign up and predict the next over to claim the top spot.</p>
+          <p className="text-xs text-slate-300">Sign up and predict the next over to claim the top spot.</p>
         ) : (
           <div className="grid gap-2.5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
             {leaderboard.slice(0, 4).map((row) => (
@@ -484,7 +484,7 @@ export function LandingPage() {
                   </span>
                   <div className="min-w-0">
                     <div className="truncate text-xs font-semibold text-white">{row.username}</div>
-                    <div className="text-[10px] text-slate-400">{row.exactHits} exact · {row.adjacentHits} adj</div>
+                    <div className="text-[10px] text-slate-300">{row.exactHits} exact · {row.adjacentHits} adj</div>
                   </div>
                 </div>
                 <span className="stat-mono text-sm font-bold text-emerald-300">{row.points} pt</span>
