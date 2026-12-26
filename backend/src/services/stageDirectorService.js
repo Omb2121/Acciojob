@@ -152,3 +152,24 @@ export async function failStageDirectorEvent(eventId, err) {
   }
   return serializeEvent(updated);
 }
+
+/**
+ * Crash-recovery safeguard: releases orphaned `processing` locks left behind if the
+ * server terminated mid-delivery so Stage Director can never stay wedged on HTTP 409.
+ */
+export async function releaseStaleStageDirectorLocks({ maxAgeMs = 60_000 } = {}) {
+  if (mongoose.connection.readyState !== 1) return 0;
+  const filter = { status: 'processing', activeLock: true };
+  if (maxAgeMs > 0) {
+    filter.processingStartedAt = { $lte: new Date(Date.now() - maxAgeMs) };
+  }
+  const res = await StageDirectorEvent.updateMany(filter, {
+    $set: {
+      status: 'failed',
+      activeLock: false,
+      errorMessage: 'Released stale processing lock after server restart.',
+      completedAt: new Date(),
+    },
+  });
+  return res?.modifiedCount || 0;
+}

@@ -5,6 +5,7 @@ import { createApp } from './app.js';
 import { wsHub } from './services/wsHub.js';
 import { seedInitialState } from './seed.js';
 import { demoSimulator } from './services/simulatorService.js';
+import { releaseStaleStageDirectorLocks } from './services/stageDirectorService.js';
 
 async function bootstrap() {
   const env = getEnv();
@@ -19,6 +20,10 @@ async function bootstrap() {
   });
 
   const seed = await seedInitialState();
+  const releasedLocks = await releaseStaleStageDirectorLocks({ maxAgeMs: 0 });
+  if (releasedLocks > 0) {
+    console.log(`[Krikbuzz Live] Released ${releasedLocks} stale Stage Director processing lock(s).`);
+  }
 
   const app = createApp();
   const server = http.createServer(app);

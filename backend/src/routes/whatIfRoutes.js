@@ -40,6 +40,23 @@ const sharedWhatIfQuerySchema = z.object({
   simulationVersion: z.string().trim().min(1).default(WHAT_IF_SIMULATION_VERSION),
 });
 
+async function loadCycleBallsForFork(match, targetSeq) {
+  const targetBall = await Ball.findOne({ matchId: match.matchId, seq: targetSeq }).lean();
+  if (!targetBall) {
+    const err = new Error(`Ball with seq #${targetSeq} was not found for this match.`);
+    err.statusCode = 404;
+    throw err;
+  }
+  const targetCycle = targetBall.cycle ?? targetBall.seasonRound ?? match.seasonRound ?? 1;
+  return Ball.find({
+    matchId: match.matchId,
+    seq: { $lte: targetSeq },
+    $or: [{ cycle: targetCycle }, { seasonRound: targetCycle }],
+  })
+    .sort({ seq: 1 })
+    .lean();
+}
+
 /**
  * Public, rate-limited, read-only shared simulation endpoint.
  * Recomputes everything strictly from persisted MongoDB records — never trusts client scores/output.
@@ -67,7 +84,7 @@ router.get('/:id/what-if/shared', async (req, res, next) => {
       return res.status(404).json({ error: `Match "${req.params.id}" not found.` });
     }
 
-    const storedBalls = await Ball.find({ matchId: req.params.id }).sort({ seq: 1 }).lean();
+    const storedBalls = await loadCycleBallsForFork(match, parsed.ballSeq);
     const simulation = runBallForkWhatIf(match, storedBalls, {
       targetSeq: parsed.ballSeq,
       replacementEvent: parsed.replacementEvent,
@@ -106,8 +123,8 @@ router.post('/:id/what-if', async (req, res, next) => {
 
     let simulation;
     if (parsed.targetSeq && parsed.replacementEvent) {
-      // Read-only load of stored balls to reconstruct pre-delivery state cleanly
-      const storedBalls = await Ball.find({ matchId: req.params.id }).sort({ seq: 1 }).lean();
+      // Read-only load scoped strictly to the target delivery's cycle (avoids scanning old rounds)
+      const storedBalls = await loadCycleBallsForFork(match, parsed.targetSeq);
       simulation = runBallForkWhatIf(match, storedBalls, parsed);
     } else if (parsed.targetSeq || parsed.replacementEvent) {
       return res.status(400).json({

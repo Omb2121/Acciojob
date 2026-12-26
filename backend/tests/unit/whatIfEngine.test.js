@@ -98,6 +98,9 @@ describe('Prompt 6: What-If Lab counterfactual engine', () => {
   it('serves POST /api/matches/:id/what-if with zero DB writes, zero WS broadcasts, and grounded AI explanation', async () => {
     const { match, balls } = buildMatchAndBalls(['four', 'dot', 'single', 'six', 'dot', 'four']);
     vi.spyOn(Match, 'findOne').mockReturnValue({ lean: async () => match });
+    vi.spyOn(Ball, 'findOne').mockReturnValue({
+      lean: async () => balls.find((b) => b.seq === 2) || null,
+    });
     vi.spyOn(Ball, 'find').mockReturnValue({ sort: () => ({ lean: async () => balls }) });
 
     const matchWriteSpy = vi.spyOn(Match, 'findOneAndUpdate');

@@ -8,6 +8,7 @@ import { Ball } from '../src/models/Ball.js';
 import { StageDirectorEvent } from '../src/models/StageDirectorEvent.js';
 import { signAuthToken } from '../src/middleware/auth.js';
 import { ensureDemoMatchExists, recordSimulatedBall } from '../src/services/ballService.js';
+import { releaseStaleStageDirectorLocks } from '../src/services/stageDirectorService.js';
 
 describe('Admin Stage Director (RBAC, concurrency, persistence, scoring)', () => {
   let mongod;
@@ -133,5 +134,35 @@ describe('Admin Stage Director (RBAC, concurrency, persistence, scoring)', () =>
       expect(stateRes.body.history[0].deliverySeq).toBe(prevSeq);
       expect(stateRes.body.history[0].requestedBy.username).toBe('DirectorAdmin');
     }
+  });
+
+  it('releases orphaned processing locks during restart recovery without clearing queued overrides', async () => {
+    await StageDirectorEvent.create({
+      matchId: 'demo',
+      requestedEvent: 'four',
+      status: 'processing',
+      activeLock: true,
+      requestedBy: {
+        userId: adminUser._id.toString(),
+        username: adminUser.username,
+        email: adminUser.email,
+      },
+      processingStartedAt: new Date(Date.now() - 120_000),
+    });
+
+    const released = await releaseStaleStageDirectorLocks({ maxAgeMs: 0 });
+    expect(released).toBe(1);
+
+    // Queue succeeds immediately instead of staying wedged on HTTP 409
+    const queueRes = await request(app)
+      .post('/api/admin/matches/demo/stage-director')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ event: 'six' });
+    expect(queueRes.status).toBe(202);
+    expect(queueRes.body.active.status).toBe('queued');
+
+    // Clean up via real delivery pipeline
+    const delivered = await recordSimulatedBall('demo', { skipAi: true });
+    expect(delivered.ball.eventType).toBe('six');
   });
 });
