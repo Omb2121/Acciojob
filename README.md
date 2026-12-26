@@ -2,6 +2,8 @@
 
 A full-stack, real-time cricket platform built with **React + Vite + TypeScript + Tailwind CSS**, **Node.js + Express**, **MongoDB + Mongoose**, **native WebSockets (`ws`)**, **JWT + bcrypt**, and **Gemini API (`@google/genai`)**.
 
+demo link : https://krikbuzz-live-kappa-three.vercel.app/
+
 ## Key Features
 - **Always-running Demo Match (`demo`)** generating a persisted delivery every **2.8s** (guaranteed ≤ 3s).
 - **Monotonic Persistent Sequence Numbers** backed by MongoDB `Counter` + startup `max(seq)` sync.
