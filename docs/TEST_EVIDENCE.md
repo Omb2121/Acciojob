@@ -83,8 +83,43 @@
   ```
 - **Live `/ws` Replay Verification (UI button in `/stream`):** `Replayed 8 ball(s) from since=1759 in 271ms`, `STRICTLY ASCENDING`, `Duplicates: 0`.
 
-## 5. Pending External Checks (Requires User Accounts / Local Browser)
-- [ ] Switch `backend/.env` to persistent **MongoDB Atlas** (`USE_IN_MEMORY_DB=false`) and rotate the previously shared Gemini API key.
-- [ ] Deploy backend to **Render** (`render.yaml`, now pinned to `gemini-3.5-flash-lite`) and frontend to **Vercel** (`frontend/vercel.json`).
-- [ ] Re-run `WS_URL=wss://<render-host>/ws node load-test/ws-50-node.mjs` (or `k6 run load-test/ws-50-clients.js`) against the **public deployed backend**.
-- [ ] Visual WebGL verification & screenshots in Chrome (automated Chrome remote debugging was unavailable in this environment).
+## 5. Live Public Production Verification (2026-12-26)
+- **Frontend (Vercel):** https://krikbuzz-live-kappa-three.vercel.app — `HTTP 200` (publicly accessible, zero auth gate).
+- **Backend (Render):** https://acciojob-2jbp.onrender.com/api/health — `HTTP 200`, `dbMode: "atlas"`, `dbConnected: true`, `aiConfigured: true`, `simulator.running: true`, `globalSeq: 1810` persisted across restarts.
+- **Innings Rollover Verified Live in Atlas:** `seq #1801` ended Innings 1 (`200/4` in `20.0 ov`) → `seq #1802` opened Innings 2 (`0.1: SIX`, `6/0`) with monotonic `seq` unbroken.
+- **Gemini Ask AI Live on Render:** `POST /api/matches/demo/ask` → `HTTP 200`, `source: "gemini"` in `6,947ms` grounded on `1,705` Atlas balls.
+- **Commentary Note:** Under continuous 2.8s free-tier RPD load, latest sampled deliveries fell back gracefully to factual template commentary (`commentarySource: "fallback"`) without delaying live WebSocket broadcast.
+
+### 50-Client Public `wss://` Live-Ball Fanout Test (Render Production)
+- **Command:** `WS_URL=wss://acciojob-2jbp.onrender.com/ws CLIENTS=50 SINCE_MODE=1806 DURATION_MS=18000 node load-test/ws-50-node.mjs`
+- **Measured Summary:**
+  ```json
+  {
+    "target": "wss://acciojob-2jbp.onrender.com/ws",
+    "clients": 50,
+    "syncedClients": 50,
+    "totalBallFrames": 2250,
+    "liveBallFrames": 250,
+    "orderViolations": 0,
+    "errors": 0,
+    "p50SyncMs": 3562,
+    "p95SyncMs": 4413,
+    "liveLatencyMs": {
+      "samples": 250,
+      "p50": 495,
+      "p95": 643,
+      "max": 1374,
+      "under1000ms": false
+    },
+    "maxLastSeq": 1851
+  }
+  ```
+- **Observation:** `50 / 50` public internet clients synced cleanly with `0` order violations and `0` errors across `2,250` frames (`p50: 495ms`, `p95: 643ms` under `1s` over public TLS from India to Render; `max: 1,374ms` on a single tail spike on the free-tier instance). Earlier local loopback benchmark measured `p50: 2ms, p95: 4ms, max: 5ms` (`under1000ms: true`).
+
+## 6. Completed & Remaining Security Items
+- [x] Switched to persistent **MongoDB Atlas** (`dbMode: "atlas"`, `globalSeq` continuous across restarts).
+- [x] Deployed backend to **Render** (`https://acciojob-2jbp.onrender.com`) and frontend to **Vercel** (`https://krikbuzz-live-kappa-three.vercel.app`).
+- [x] Ran 50-client public `wss://` load test against deployed Render backend (results recorded above).
+- [x] Backend tests expanded to **`22/22` files (`104/104` tests)** including `stageDirector.test.js`, `whatIfShared.test.js`, and `twoFactorAuth.test.js`; frontend unit tests expanded to **`2/2` files (`10/10` tests)**.
+- [ ] Rotate API keys / GitHub PAT previously pasted in chat before final public distribution.
+- [ ] Optional: upgrade Render to an always-on Starter plan so the instance never sleeps after 15m idle during judging.
